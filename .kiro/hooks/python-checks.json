@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "check-python-on-save",
+      "description": "Run ruff and the test suite after a Python file is saved.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.py$",
+      "action": {
+        "type": "command",
+        "command": ".kiro/hooks/check-python-on-save.sh \"{{filePath}}\""
+      },
+      "timeout": 120
+    }
+  ]
+}
