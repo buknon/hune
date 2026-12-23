@@ -14,7 +14,7 @@ role and the permissions boundary; `infra/` holds the stack, applied only by tha
   cannot delete from S3, calls one Bedrock model through one inference profile, and nothing else.
 - **No `terraform destroy`, no local `terraform apply`**, except the first bootstrap done by a
   person. After that, changes reach AWS only through CodeBuild on `main`. An agent never runs
-  `apply` or `destroy`, and never receives the `hune-admin` profile or any write access to AWS.
+  `apply` or `destroy`, and never receives an administrator profile or any write access to AWS.
 - **Local checks only:** `terraform fmt -recursive`, `init -backend=false`, `validate`, `test`
   (providers are mocked, no account needed). `scripts/check.sh` runs them.
 - **No secret in code or variables.** Never commit `*.tfvars` (only `*.tfvars.example`),

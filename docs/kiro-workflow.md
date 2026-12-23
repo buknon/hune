@@ -97,7 +97,7 @@ repository for rules (steering), procedures (skills) and decisions (ADRs).
 
 Rules, without exception:
 
-- A worker never receives the `hune-admin` profile, any other AWS profile or credential, or any write
+- A worker never receives an administrator profile, any other AWS profile or credential, or any write
   access to AWS. A worker never runs `terraform plan`, `apply` or `destroy`.
 - Nothing is applied from a session. After review and merge, CodeBuild applies on `main`. The first
   bootstrap is the only manual apply, done by a person.
