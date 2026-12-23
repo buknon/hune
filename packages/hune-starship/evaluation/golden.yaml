@@ -1,0 +1,381 @@
+# Annotated examples: the claims an extractor should return for each line, nothing more.
+# Facts taken from the December 2026 updates of the community thread, reworded by hand.
+# `date` and `status` inside `expect` default to the date of the line and to "occurred".
+- date: 2026-12-16
+  context: Flight 16
+  text: Launch added to the FAA Operations Advisory for NET Dec 20 21:00 UTC.
+  expect: []
+- date: 2026-12-16
+  context: Production site
+  text: HLS Cabin 1 test article (S60.3) stacked on its payload bay.
+  expect: []
+- date: 2026-12-16
+  context: Production site
+  text: S40 aft flaps removed.
+  expect: []
+- date: 2026-12-16
+  context: Production site
+  text: B23 briefly exits Megabay 1; booster now has decals.
+  expect:
+  - type: transport
+    entity: booster:B23
+    from_location: megabay-1
+- date: 2026-12-16
+  context: Production site
+  text: B23 enters Megabay 1.
+  expect:
+  - type: transport
+    entity: booster:B23
+    to_location: megabay-1
+- date: 2026-12-16
+  context: Launch site
+  text: Launch mount service structure removed from Pad 2.
+  expect: []
+- date: 2026-12-16
+  context: Launch site
+  text: Road delay 'Production to Pad' for Dec 17 10:00 to 14:00 is posted, then removed.
+  expect:
+  - type: road_delay
+    entity: road:highway-4
+    status: cancelled
+    date: 2026-12-17
+    from_location: production-site
+    to_location: pad
+- date: 2026-12-16
+  context: Launch site
+  text: Pad 2 full test of the deluge system.
+  expect:
+  - type: deluge_test
+    entity: pad:2
+- date: 2026-12-16
+  context: Massey's
+  text: Road delay 'Masseys to Production' for Dec 16 23:59 to Dec 17 04:00.
+  expect:
+  - type: road_delay
+    entity: road:highway-4
+    status: planned
+    date: 2026-12-16
+    from_location: masseys
+    to_location: production-site
+- date: 2026-12-16
+  context: Massey's
+  text: S45 undergoes its third cryo test.
+  expect:
+  - type: cryo_test
+    entity: ship:S45
+    location: masseys
+- date: 2026-12-16
+  context: McGregor
+  text: Two R-vacs leave the test site.
+  expect: []
+- date: 2026-12-16
+  context: Florida
+  text: B24 begins rollout to LC-39A.
+  expect:
+  - type: transport
+    entity: booster:B24
+    to_location: lc-39a
+- date: 2026-12-17
+  context: McGregor
+  text: R3.316 (new highest) leaves the test site, R3.251 (flown on S42) arrives.
+  expect: []
+- date: 2026-12-17
+  context: Florida
+  text: Overnight, B24 moves from Gigabay FL to LC-39A.
+  expect:
+  - type: transport
+    entity: booster:B24
+    from_location: gigabay-fl
+    to_location: lc-39a
+- date: 2026-12-17
+  context: Florida
+  text: B24 is lifted onto the launch mount.
+  expect:
+  - type: mounted
+    entity: booster:B24
+- date: 2026-12-17
+  context: Florida
+  text: B24 wet dress rehearsal scheduled for Dec 18 07:00 to 19:00.
+  expect:
+  - type: wet_dress_rehearsal
+    entity: booster:B24
+    status: planned
+    date: 2026-12-18
+- date: 2026-12-16
+  context: Starbase TX
+  text: Pad 2 conducted deluge tests.
+  expect:
+  - type: deluge_test
+    entity: pad:2
+- date: 2026-12-17
+  context: Starbase TX
+  text: Overnight, S45 moves from Massey's to Megabay 2.
+  expect:
+  - type: transport
+    entity: ship:S45
+    from_location: masseys
+    to_location: megabay-2
+- date: 2026-12-17
+  context: Starbase TX
+  text: S40 aft flaps are driven away after removal.
+  expect: []
+- date: 2026-12-17
+  context: Starbase TX
+  text: Road delay 'Production to Pad' for Dec 18 01:00 to 04:00, presumably B23 rollout.
+  expect:
+  - type: road_delay
+    entity: road:highway-4
+    status: planned
+    date: 2026-12-18
+    from_location: production-site
+    to_location: pad
+- date: 2026-12-17
+  context: Starbase TX
+  text: B23 observed in the doorway of Megabay 1.
+  expect: []
+- date: 2026-12-17
+  context: Starbase TX
+  text: Ship transport stand enters Megabay 2.
+  expect: []
+- date: 2026-12-17
+  context: Flight 16
+  text: FAA launch advisory for Dec 20 15:00 to 16:55 CST.
+  expect: []
+- date: 2026-12-18
+  context: Starbase TX
+  text: B23 moves from Megabay 1 to Pad 2.
+  expect:
+  - type: transport
+    entity: booster:B23
+    from_location: megabay-1
+    to_location: pad-2
+- date: 2026-12-18
+  context: Starbase TX
+  text: B26 transfer tube moves from Starfactory to Megabay 1.
+  expect: []
+- date: 2026-12-18
+  context: Starbase TX
+  text: B23 is placed on the Pad 2 launch mount.
+  expect:
+  - type: mounted
+    entity: booster:B23
+    location: pad-2
+- date: 2026-12-18
+  context: Starbase TX
+  text: Booster quick disconnects engage B23, retract and reengage.
+  expect: []
+- date: 2026-12-18
+  context: Starbase TX
+  text: S43 rollout delayed to Dec 18 23:59 to Dec 19 04:00.
+  expect:
+  - type: transport
+    entity: ship:S43
+    status: planned
+- date: 2026-12-18
+  context: Starbase TX
+  text: People working on the aft section of the S43 heat shield.
+  expect: []
+- date: 2026-12-18
+  context: Starbase TX
+  text: S43 exits Megabay 2.
+  expect:
+  - type: transport
+    entity: ship:S43
+    from_location: megabay-2
+- date: 2026-12-18
+  context: McGregor
+  text: R-vac R3.181 (flown on S42) returns to the testing area.
+  expect: []
+- date: 2026-12-18
+  context: Florida
+  text: B24 cryo test, the first at the LC-39A Starship pad.
+  expect:
+  - type: cryo_test
+    entity: booster:B24
+    location: lc-39a
+- date: 2026-12-19
+  context: Starbase TX
+  text: Overnight, S43 moves from Megabay 2 to Pad 2.
+  expect:
+  - type: transport
+    entity: ship:S43
+    from_location: megabay-2
+    to_location: pad-2
+- date: 2026-12-19
+  context: Starbase TX
+  text: S43 is placed on B23; ship quick disconnect engages.
+  expect:
+  - type: stacked
+    entity: ship:S43
+- date: 2026-12-19
+  context: Starbase TX
+  text: Road delay 'Pad to Production' for Dec 19 23:59 to Dec 20 04:00.
+  expect:
+  - type: road_delay
+    entity: road:highway-4
+    status: planned
+    date: 2026-12-19
+    from_location: pad
+    to_location: production-site
+- date: 2026-12-19
+  context: Starbase TX
+  text: Both LR11000 cranes are laid down.
+  expect: []
+- date: 2026-12-19
+  context: Starbase TX
+  text: S47 common dome enters Megabay 2.
+  expect: []
+- date: 2026-12-19
+  context: Flight 16
+  text: Weather is a watch item, a Dec 20 launch is still possible.
+  expect: []
+- date: 2026-12-19
+  context: Florida
+  text: SpaceX confirm that propellant was loaded on B24; static fire NET January.
+  expect:
+  - type: static_fire
+    entity: booster:B24
+    status: planned
+    date: 2027-01-01
+    location: lc-39a
+- date: 2026-12-19
+  context: Florida
+  text: B24 is removed from the LC-39A launch mount.
+  expect: []
+- date: 2026-12-20
+  context: Florida
+  text: Overnight, B24 rolls back to Gigabay FL.
+  expect:
+  - type: transport
+    entity: booster:B24
+    to_location: gigabay-fl
+- date: 2026-12-20
+  context: Starbase TX
+  text: Transport stands move from the launch site to the production site.
+  expect: []
+- date: 2026-12-20
+  context: Starbase TX
+  text: S47 nosecone and payload sections are stacked on the common dome.
+  expect: []
+- date: 2026-12-20
+  context: Starbase TX
+  text: Some S42 tiles are replaced.
+  expect: []
+- date: 2026-12-20
+  context: Starbase TX
+  text: Road delay 'Masseys to Production' for Dec 20 23:59 to Dec 21 04:00.
+  expect:
+  - type: road_delay
+    entity: road:highway-4
+    status: planned
+    date: 2026-12-20
+    from_location: masseys
+    to_location: production-site
+- date: 2026-12-20
+  context: Flight 16 launch attempt 1
+  text: Go for propellant load.
+  expect: []
+- date: 2026-12-20
+  context: Flight 16 launch attempt 1
+  text: Frost on the B23 LOX tank.
+  expect: []
+- date: 2026-12-20
+  context: Flight 16 launch attempt 1
+  text: Scrub at T-20:54 due to a ground support equipment issue.
+  expect:
+  - type: scrub
+    entity: flight:16
+- date: 2026-12-20
+  context: Flight 16 launch attempt 1
+  text: Propellant offload begins.
+  expect: []
+- date: 2026-12-20
+  context: Flight 16 launch attempt 1
+  text: SpaceX blame a ground-side propellant leak; next attempt targeted for Dec 21.
+  expect:
+  - type: launch
+    entity: flight:16
+    status: planned
+    date: 2026-12-21
+- date: 2026-12-21
+  context: Starlink 31-3 (Flight 16)
+  text: The road is closed.
+  expect: []
+- date: 2026-12-21
+  context: Starlink 31-3 (Flight 16)
+  text: Pad 2 chopsticks release S43 and take position for launch and catch.
+  expect: []
+- date: 2026-12-21
+  context: Starlink 31-3 (Flight 16)
+  text: Frost on both S43 tanks.
+  expect: []
+- date: 2026-12-21
+  context: Starlink 31-3 (Flight 16)
+  text: Brief hold at T-1 minute.
+  expect: []
+- date: 2026-12-21
+  context: Starlink 31-3 (Flight 16)
+  text: Liftoff of Starlink 31-3.
+  expect:
+  - type: launch
+    entity: flight:16
+- date: 2026-12-21
+  context: Starlink 31-3 (Flight 16)
+  text: Two tiles lost from the leeward side of the left aft flap.
+  expect: []
+- date: 2026-12-21
+  context: Starlink 31-3 (Flight 16)
+  text: B23 is caught by the chopsticks.
+  expect:
+  - type: catch
+    entity: booster:B23
+    outcome: success
+- date: 2026-12-21
+  context: Starlink 31-3 (Flight 16)
+  text: Raptor E1 fails to ignite for the landing burn, E6 takes over.
+  expect: []
+- date: 2026-12-21
+  context: Starlink 31-3 (Flight 16)
+  text: All 24 Starlink satellites deployed; teams poll go to skip the early return opportunity.
+  expect:
+  - type: payload_deploy
+    entity: flight:16
+    count: 24
+- date: 2026-12-21
+  context: After booster catch
+  text: B23 is lowered into the launch mount.
+  expect:
+  - type: mounted
+    entity: booster:B23
+- date: 2026-12-21
+  context: After booster catch
+  text: Booster quick disconnects engage with B23.
+  expect: []
+- date: 2026-12-21
+  context: After booster catch
+  text: Residual propellant is offloaded.
+  expect: []
+- date: 2026-12-21
+  context: After booster catch
+  text: Booster transport stand moves from the production site to Pad 2; road reopened.
+  expect: []
+- date: 2026-12-21
+  context: After booster catch
+  text: Road delay 'Pad to Production' for Dec 22 03:00 to 08:00, presumably B23 rollback.
+  expect:
+  - type: road_delay
+    entity: road:highway-4
+    status: planned
+    date: 2026-12-22
+    from_location: pad
+    to_location: production-site
+- date: 2026-12-21
+  context: After booster catch
+  text: Road delay 'Production to Masseys' for Dec 22 23:59 to Dec 23 04:00.
+  expect:
+  - type: road_delay
+    entity: road:highway-4
+    status: planned
+    date: 2026-12-22
+    from_location: production-site
+    to_location: masseys

@@ -1,0 +1,27 @@
+# Same pipeline, fed with saved responses. Runs offline.
+pack: hune_starship.pack:StarshipPack
+data_dir: data/example
+
+sources:
+  - id: lemmy-starship
+    use: hune.connectors.replay:ReplayConnector
+    with:
+      folder: ../examples/december-2026/lemmy
+      format: hune.connectors.lemmy:LemmyConnector
+  - id: ll2-starship
+    use: hune.connectors.replay:ReplayConnector
+    with:
+      folder: ../examples/december-2026/ll2
+      format: hune_starship.connectors.launch_library:LaunchLibraryConnector
+  - id: starship-desk
+    use: hune.connectors.replay:ReplayConnector
+    with:
+      folder: ../examples/december-2026/starship_desk
+      format: hune_starship.connectors.starship_desk:StarshipDeskConnector
+
+extractor:
+  use: hune.extractors.rules:RulesExtractor
+
+renderer:
+  use: hune.renderers.markdown:MarkdownRenderer
+  with: { timezone: Europe/Paris }

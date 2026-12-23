@@ -1,0 +1,66 @@
+# Live pipeline, with extraction by a model. Same sources and same data as live.yaml.
+# Before the first real call, tell the sources who you are:
+#   export HUNE_CONTACT="you@example.org"
+# HUNE_DATA_DIR chooses where the data is kept. By default: pipelines/data/starship.
+pack: hune_starship.pack:StarshipPack
+data_dir: data/starship
+
+sources:
+  - id: lemmy-starship
+    use: hune.connectors.lemmy:LemmyConnector
+    http:
+      min_interval_seconds: 60 # Crawl-delay asked by lemmy.world/robots.txt
+    with:
+      # The community lives on sh.itjust.works, read here through the copy federated by lemmy.world.
+      instance: https://lemmy.world
+      community: spacex@sh.itjust.works
+      title_pattern: "^Starship Development Thread"
+      # Threads and daily updates are only read from this author.
+      authors: ["https://sh.itjust.works/u/threelonmusketeers"]
+      max_threads: 2 # the current month, and the previous one for late edits
+
+  - id: ll2-starship
+    use: hune_starship.connectors.launch_library:LaunchLibraryConnector
+    http:
+      min_interval_seconds: 5
+    with:
+      search: starship
+
+  - id: starship-desk
+    use: hune_starship.connectors.starship_desk:StarshipDeskConnector
+    http:
+      min_interval_seconds: 5
+    with:
+      max_age_days: 30 # the ledger goes back to 2023
+
+  # Evidence, kept for the verification step and not read yet (ADR 0005). Both disappear from
+  # their source: an expired flight restriction within days, a statement when the page is trimmed.
+  - id: faa-tfr
+    use: hune_starship.connectors.faa_tfr:FaaTfrConnector
+    http:
+      min_interval_seconds: 5
+    with:
+      states: [TX, FL]
+      types: [HAZARDS, SPACE OPERATIONS]
+
+  - id: faa-statements
+    use: hune.connectors.page:PageConnector
+    http:
+      min_interval_seconds: 5
+    with:
+      url: https://www.faa.gov/newsroom/statements/general-statements
+      name: FAA
+
+# Extraction by a model on Amazon Bedrock. `max_calls` is a ceiling per run: beyond it, the
+# remaining text waits for the next run, and the digest says so. Add `effort: low` to make the
+# model think less, once `hune eval` shows that the score holds.
+extractor:
+  use: hune.extractors.bedrock:BedrockExtractor
+  with:
+    model_id: global.anthropic.claude-haiku-5-5
+    region: us-east-1
+    max_calls: 120
+
+renderer:
+  use: hune.renderers.markdown:MarkdownRenderer
+  with: { timezone: Europe/Paris }

@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["claims"],
+  "properties": {
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type", "entity", "related", "status", "occurred_on",
+          "from_location", "to_location", "location", "engines", "count", "outcome", "quote"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "transport", "stacked", "mounted", "cryo_test", "wet_dress_rehearsal", "static_fire",
+              "deluge_test", "road_delay", "launch", "scrub", "catch", "payload_deploy"
+            ]
+          },
+          "entity": { "type": "string", "description": "S43, B23, Flight 16, Pad 2 or Highway 4" },
+          "related": { "type": "array", "items": { "type": "string" } },
+          "status": { "type": "string", "enum": ["occurred", "planned", "cancelled"] },
+          "occurred_on": { "type": ["string", "null"], "description": "YYYY-MM-DD, only when the text gives a date" },
+          "from_location": { "type": ["string", "null"] },
+          "to_location": { "type": ["string", "null"] },
+          "location": { "type": ["string", "null"] },
+          "engines": { "type": ["integer", "null"] },
+          "count": { "type": ["integer", "null"] },
+          "outcome": { "type": ["string", "null"], "enum": ["success", "failure", "partial", null] },
+          "quote": { "type": "string", "description": "Copied word for word from the text" }
+        }
+      }
+    }
+  }
+}

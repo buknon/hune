@@ -1,0 +1,588 @@
+{
+  "updated": "2026-12-22T20:25:09+00:00",
+  "claims": [
+    {
+      "id": "c-ba5370b6c8e3",
+      "date": "2026-12-22",
+      "seq": 10,
+      "summary": "Elon Musk says Booster 23 is in good shape and will be reflown.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@elonmusk",
+          "url": "https://x.com/elonmusk",
+          "posted": "2026-12-22"
+        }
+      ],
+      "effect": {
+        "type": "note",
+        "about": {
+          "type": "vehicle",
+          "vehicle": "B23"
+        }
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-08eabcf696e1",
+      "date": "2026-12-22",
+      "seq": 9,
+      "summary": "Flight 16 ends with both stages caught by the tower.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@SpaceX",
+          "url": "https://x.com/SpaceX",
+          "posted": "2026-12-22"
+        },
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-12-22"
+        },
+        {
+          "by": "@LabPadre",
+          "url": "https://x.com/LabPadre",
+          "posted": "2026-12-22"
+        }
+      ],
+      "effect": {
+        "type": "outcome",
+        "flight": "F16",
+        "booster": "caught",
+        "ship": "caught",
+        "boosterCatch": true,
+        "shipCatch": true,
+        "orbit": true,
+        "payload": "starlink"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-6e1a26411eed",
+      "date": "2026-12-22",
+      "seq": 8,
+      "summary": "Ship 43 was caught by the Pad 2 chopsticks, about 22.5 hours after liftoff.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@SpaceX",
+          "url": "https://x.com/SpaceX",
+          "posted": "2026-12-22"
+        },
+        {
+          "by": "@TrackingTheSB",
+          "url": "https://x.com/TrackingTheSB",
+          "posted": "2026-12-22"
+        },
+        {
+          "by": "@LabPadre",
+          "url": "https://x.com/LabPadre",
+          "posted": "2026-12-22"
+        },
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-12-22"
+        }
+      ],
+      "effect": {
+        "type": "note",
+        "about": {
+          "type": "vehicle",
+          "vehicle": "S43"
+        },
+        "at": "pad2"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-21c4d8062da8",
+      "date": "2026-12-22",
+      "seq": 3,
+      "summary": "Booster 23 is back at the production site, in front of Mega Bay 1.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@FelixSchlang",
+          "url": "https://x.com/FelixSchlang",
+          "posted": "2026-12-22"
+        },
+        {
+          "by": "NSF Forum",
+          "url": "https://forum.nasaspaceflight.com/",
+          "posted": "2026-12-22"
+        }
+      ],
+      "effect": {
+        "type": "move",
+        "how": "transport",
+        "pieces": [
+          {
+            "type": "vehicle",
+            "vehicle": "B23"
+          }
+        ],
+        "from": "pad2",
+        "to": "mb1"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-c04e1623c423",
+      "date": "2026-12-21",
+      "seq": 5,
+      "summary": "Booster 23 was lowered onto the Pad 2 launch mount.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@TrackingTheSB",
+          "url": "https://x.com/TrackingTheSB",
+          "posted": "2026-12-21"
+        },
+        {
+          "by": "@Blobifie",
+          "url": "https://x.com/Blobifie",
+          "posted": "2026-12-21"
+        }
+      ],
+      "effect": {
+        "type": "note",
+        "about": {
+          "type": "vehicle",
+          "vehicle": "B23"
+        },
+        "at": "pad2"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-d0b80a4a3ba8",
+      "date": "2026-12-21",
+      "seq": 4,
+      "summary": "All 24 Starlink V3 satellites deployed by Ship 43.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@SpaceX",
+          "url": "https://x.com/SpaceX",
+          "posted": "2026-12-21"
+        }
+      ],
+      "effect": {
+        "type": "note",
+        "about": {
+          "type": "flight",
+          "flight": "F16"
+        }
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-e9c31917133f",
+      "date": "2026-12-21",
+      "seq": 3,
+      "summary": "Booster 23 was caught by the tower.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@SpaceX",
+          "url": "https://x.com/SpaceX",
+          "posted": "2026-12-21"
+        }
+      ],
+      "effect": {
+        "type": "note",
+        "about": {
+          "type": "vehicle",
+          "vehicle": "B23"
+        },
+        "at": "pad2"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-149d63213efb",
+      "date": "2026-12-21",
+      "seq": 2,
+      "summary": "Flight 16 lifted off at 3:13 p.m. CST.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "NASASpaceflight",
+          "url": "https://www.youtube.com/@NASASpaceflight",
+          "posted": "2026-12-21"
+        }
+      ],
+      "effect": {
+        "type": "note",
+        "about": {
+          "type": "flight",
+          "flight": "F16"
+        }
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-0e37875f2b68",
+      "date": "2026-12-20",
+      "seq": 6,
+      "summary": "SpaceX now target 21 December after a leak in the ground propellant system.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@SpaceX",
+          "url": "https://x.com/SpaceX",
+          "posted": "2026-12-20"
+        }
+      ],
+      "effect": {
+        "type": "schedule",
+        "flight": "F16",
+        "net": "2026-12-21",
+        "site": "pad2"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-f022a0a00b81",
+      "date": "2026-12-20",
+      "seq": 5,
+      "summary": "The Flight 16 attempt was scrubbed during propellant loading.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-12-20"
+        }
+      ],
+      "effect": {
+        "type": "note",
+        "about": {
+          "type": "flight",
+          "flight": "F16"
+        }
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-8fe9fc28499f",
+      "date": "2026-12-20",
+      "seq": 2,
+      "summary": "Booster 24 rolled from LC-39A to the Florida Gigabay.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@LabPadre",
+          "url": "https://x.com/LabPadre",
+          "posted": "2026-12-20"
+        }
+      ],
+      "effect": {
+        "type": "move",
+        "how": "roll",
+        "pieces": [
+          {
+            "type": "vehicle",
+            "vehicle": "B24"
+          }
+        ],
+        "from": "lc39a",
+        "to": "gigabay-fl"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-e8ca94429f72",
+      "date": "2026-12-20",
+      "seq": 0,
+      "summary": "SpaceX say Booster 24 took its first propellant load at LC-39A, with a static fire planned for January.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@SpaceX",
+          "url": "https://x.com/SpaceX",
+          "posted": "2026-12-20"
+        }
+      ],
+      "effect": {
+        "type": "note",
+        "about": {
+          "type": "vehicle",
+          "vehicle": "B24"
+        },
+        "at": "lc39a"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-fe3007f8d47d",
+      "date": "2026-12-19",
+      "seq": 0,
+      "summary": "Ship 43 was placed on Booster 23 at Pad 2.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-12-19"
+        }
+      ],
+      "effect": {
+        "type": "note",
+        "about": {
+          "type": "vehicle",
+          "vehicle": "S43"
+        },
+        "at": "pad2"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-536e241f57ba",
+      "date": "2026-12-18",
+      "seq": 23,
+      "summary": "Booster 24 went through a partial tanking test at LC-39A.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "NASASpaceflight",
+          "url": "https://www.youtube.com/@NASASpaceflight",
+          "posted": "2026-12-18"
+        }
+      ],
+      "effect": {
+        "type": "test",
+        "vehicle": "B24",
+        "test": "partial-tanking",
+        "at": "lc39a"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-3f2f84417c11",
+      "date": "2026-12-17",
+      "seq": 0,
+      "summary": "Booster 24 rolled from the Florida Gigabay to LC-39A.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@SpaceflightNow",
+          "url": "https://x.com/SpaceflightNow",
+          "posted": "2026-12-17"
+        },
+        {
+          "by": "@LabPadre",
+          "url": "https://x.com/LabPadre",
+          "posted": "2026-12-17"
+        }
+      ],
+      "effect": {
+        "type": "move",
+        "how": "roll",
+        "pieces": [
+          {
+            "type": "vehicle",
+            "vehicle": "B24"
+          }
+        ],
+        "from": "gigabay-fl",
+        "to": "lc39a"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-fe0426bf7bf8",
+      "date": "2026-12-13",
+      "seq": 0,
+      "summary": "Booster 24 went from the turn basin to the Florida Gigabay.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@Bubbinski",
+          "url": "https://x.com/Bubbinski",
+          "posted": "2026-12-13"
+        },
+        {
+          "by": "@ENNEPS",
+          "url": "https://x.com/ENNEPS",
+          "posted": "2026-12-13"
+        }
+      ],
+      "effect": {
+        "type": "move",
+        "how": "transport",
+        "pieces": [
+          {
+            "type": "vehicle",
+            "vehicle": "B24"
+          }
+        ],
+        "from": "ksc-turn-basin",
+        "to": "gigabay-fl"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-cdb0dbff4b7f",
+      "date": "2026-12-07",
+      "seq": 0,
+      "summary": "Ship 43 rolled from Massey's to Mega Bay 2.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-12-07"
+        }
+      ],
+      "effect": {
+        "type": "move",
+        "how": "roll",
+        "pieces": [
+          {
+            "type": "vehicle",
+            "vehicle": "S43"
+          }
+        ],
+        "from": "masseys",
+        "to": "mb2"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-b64282bfc446",
+      "date": "2026-12-07",
+      "seq": 0,
+      "summary": "Booster 24 rolled from the Texas Gigabay to the Port of Brownsville.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-12-07"
+        }
+      ],
+      "effect": {
+        "type": "move",
+        "how": "roll",
+        "pieces": [
+          {
+            "type": "vehicle",
+            "vehicle": "B24"
+          }
+        ],
+        "from": "gigabay-tx",
+        "to": "port-bro"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-539c553e88de",
+      "date": "2026-12-05",
+      "seq": 1,
+      "summary": "Ship 43 completed a six-engine static fire at Massey's.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "NASASpaceflight",
+          "url": "https://www.youtube.com/@NASASpaceflight",
+          "posted": "2026-12-05"
+        }
+      ],
+      "effect": {
+        "type": "test",
+        "vehicle": "S43",
+        "test": "static-fire",
+        "at": "masseys",
+        "result": "nominal"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-754aa8bae6a7",
+      "date": "2026-12-05",
+      "seq": 0,
+      "summary": "Ship 43 completed a single-engine static fire at Massey's.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "NASASpaceflight",
+          "url": "https://www.youtube.com/@NASASpaceflight",
+          "posted": "2026-12-05"
+        }
+      ],
+      "effect": {
+        "type": "test",
+        "vehicle": "S43",
+        "test": "static-fire",
+        "at": "masseys"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-example00001",
+      "date": "2026-10-09",
+      "seq": 1,
+      "summary": "Booster 23 is the booster of Flight 16.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-10-09"
+        }
+      ],
+      "effect": {
+        "type": "assign",
+        "flight": "F16",
+        "vehicle": "B23",
+        "role": "booster"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-414aea6fef9f",
+      "date": "2026-10-09",
+      "seq": 0,
+      "summary": "Ship 43 is the ship of Flight 16.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-10-09"
+        }
+      ],
+      "effect": {
+        "type": "assign",
+        "flight": "F16",
+        "vehicle": "S43",
+        "role": "ship"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-1d4e36254318",
+      "date": "2026-09-15",
+      "seq": 0,
+      "summary": "Section AX:4 of Ship 43 was stacked in Mega Bay 2.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@VickiCocks15",
+          "url": "https://x.com/VickiCocks15",
+          "posted": "2026-09-15"
+        }
+      ],
+      "effect": {
+        "type": "stack",
+        "vehicle": "S43",
+        "slot": "AX:4",
+        "at": "mb2"
+      },
+      "provenance": null
+    }
+  ]
+}

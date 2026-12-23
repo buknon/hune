@@ -1,0 +1,36 @@
+# Workspace only: installs every package of the repository in one environment.
+[project]
+name = "hune-workspace"
+version = "0.6.0"
+requires-python = ">=3.12"
+dependencies = ["hune[aws]", "hune-starship"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8", "pyright>=1.1.390", "pip-audit>=2.7"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+hune = { workspace = true }
+hune-starship = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["infra/build"]
+src = ["packages/*/src", "packages/*/tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001"] # typographic quotes are part of the text we parse
+
+[tool.pyright]
+include = ["packages/hune/src", "packages/hune-starship/src"]
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["packages/*/tests"]

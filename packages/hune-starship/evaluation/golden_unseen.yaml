@@ -1,0 +1,228 @@
+# Annotated examples written after the rules, from the September 2026 updates (reworded).
+# First score of the rules: precision 59 %, recall 50 %. One flaw was then fixed ("the aft section
+# of B23 enters" was read as a move of B23). Do not tune the rules any further on this file.
+- date: 2026-09-06
+  context: Massey's
+  text: During the night, S42 moves from Massey's to Megabay 2.
+  expect:
+  - type: transport
+    entity: ship:S42
+    from_location: masseys
+    to_location: megabay-2
+- date: 2026-09-07
+  context: Massey's
+  text: A road delay on the Production-to-Masseys route is posted, running from 23:59 on Sep 7 to 04:00
+    on Sep 8.
+  expect:
+  - type: road_delay
+    entity: road:highway-4
+    status: planned
+    date: 2026-09-07
+    from_location: production-site
+    to_location: masseys
+- date: 2026-09-07
+  context: Production site
+  text: The booster's aft section is probably being test-fitted on the horizontal booster transport frame.
+  expect: []
+- date: 2026-09-07
+  context: Production site
+  text: B22 is transferred onto its cryo stand.
+  expect: []
+- date: 2026-09-08
+  context: Pad 2
+  text: During the night, the launch mount service structure rolls out to Pad 2.
+  expect: []
+- date: 2026-09-08
+  context: Massey's
+  text: During the night, B22 moves from Megabay 1 to Massey's.
+  expect:
+  - type: transport
+    entity: booster:B22
+    from_location: megabay-1
+    to_location: masseys
+- date: 2026-09-08
+  context: Production site
+  text: The aft section of B23 enters Megabay 1.
+  expect: []
+- date: 2026-09-08
+  context: Production site
+  text: The LOX landing tank of B23 enters Megabay 1.
+  expect: []
+- date: 2026-09-10
+  context: Massey's
+  text: During the night, B22 performs a cryo test.
+  expect:
+  - type: cryo_test
+    entity: booster:B22
+    location: masseys
+- date: 2026-09-10
+  context: Massey's
+  text: S42 moves away from Massey's, arriving at Megabay 2.
+  expect:
+  - type: transport
+    entity: ship:S42
+    from_location: masseys
+    to_location: megabay-2
+- date: 2026-09-10
+  context: Production site
+  text: During the night, the transfer tubes of S43 move from Starfactory to Megabay 2.
+  expect: []
+- date: 2026-09-10
+  context: Production site
+  text: The F2:4 section of B23 moves from Starfactory to Megabay 1.
+  expect: []
+- date: 2026-09-10
+  context: Production site
+  text: S42 is transferred from its cryo stand to a transport stand.
+  expect: []
+- date: 2026-09-10
+  context: Launch site
+  text: A road delay on the Production-to-Pad route is posted for Sep 10 from 20:00 to 22:00.
+  expect:
+  - type: road_delay
+    entity: road:highway-4
+    status: planned
+    date: 2026-09-10
+    from_location: production-site
+    to_location: pad
+- date: 2026-09-10
+  context: Launch site
+  text: Two deluge tests, back to back, are performed at Pad 2.
+  expect:
+  - type: deluge_test
+    entity: pad:2
+- date: 2026-09-12
+  context: Massey's
+  text: B22 moves out of Massey's and into Megabay 1.
+  expect:
+  - type: transport
+    entity: booster:B22
+    from_location: masseys
+    to_location: megabay-1
+- date: 2026-09-12
+  context: Launch site
+  text: S42 is lifted, reaching the top of Tower 2.
+  expect: []
+- date: 2026-09-12
+  context: Launch site
+  text: S42's flaps are seen folding in.
+  expect: []
+- date: 2026-09-12
+  context: Launch site
+  text: S42 moves from the launch site to the production site.
+  expect:
+  - type: transport
+    entity: ship:S42
+    from_location: pad
+    to_location: production-site
+- date: 2026-09-18
+  context: Production site
+  text: The forward section of B23 enters Megabay 1.
+  expect: []
+- date: 2026-09-20
+  context: Production site
+  text: B21 has been transferred onto the transport stand.
+  expect: []
+- date: 2026-09-20
+  context: Production site
+  text: On its way, B21 moves from Megabay 1 to Pad 2.
+  expect:
+  - type: transport
+    entity: booster:B21
+    from_location: megabay-1
+    to_location: pad-2
+- date: 2026-09-21
+  context: Pad 2
+  text: The launch site receives B21 as it arrives.
+  expect:
+  - type: transport
+    entity: booster:B21
+    to_location: pad
+- date: 2026-09-21
+  context: Pad 2
+  text: Onto the launch mount, B21 is lifted.
+  expect:
+  - type: mounted
+    entity: booster:B21
+    location: pad-2
+- date: 2026-09-21
+  context: Production site
+  text: S41 exits Megabay 2 as the Starlink speedloader moves in.
+  expect:
+  - type: transport
+    entity: ship:S41
+    from_location: megabay-2
+- date: 2026-09-21
+  context: Production site
+  text: Two of three R-vacs enter Megabay 2, presumably to be installed on S42.
+  expect: []
+- date: 2026-09-21
+  context: Production site
+  text: S41 returns to Megabay 2, probably for loading Starlink.
+  expect:
+  - type: transport
+    entity: ship:S41
+    to_location: megabay-2
+- date: 2026-09-22
+  context: Production site
+  text: The S44 nosecone moves along a roundabout path from Starfactory to Megabay 2.
+  expect: []
+- date: 2026-09-22
+  context: Production site
+  text: B23 has now been fully stacked.
+  expect: []
+- date: 2026-09-22
+  context: Launch site
+  text: S41 rolls out to Pad 2, where the two tiles from S40 are visible.
+  expect:
+  - type: transport
+    entity: ship:S41
+    to_location: pad-2
+- date: 2026-09-24
+  context: Pad 2
+  text: A wet dress rehearsal is performed by B21 and S41.
+  expect:
+  - type: wet_dress_rehearsal
+    entity: booster:B21
+    location: pad-2
+  - type: wet_dress_rehearsal
+    entity: ship:S41
+    location: pad-2
+- date: 2026-09-24
+  context: Production site
+  text: The third R-vac of S42 enters Megabay 2.
+  expect: []
+- date: 2026-09-24
+  context: Florida
+  text: For the first time, the top-deck deluge on the LC-39A launch mount is tested.
+  expect: []
+- date: 2026-09-26
+  context: Pad 2
+  text: B21 receives S41 as it is restacked.
+  expect:
+  - type: stacked
+    entity: ship:S41
+- date: 2026-09-26
+  context: Pad 2
+  text: A road delay on the Pad-to-Production route is posted for Sep 26 at 23:59 to Sep 27 at 04:00.
+  expect:
+  - type: road_delay
+    entity: road:highway-4
+    status: planned
+    date: 2026-09-26
+    from_location: pad
+    to_location: production-site
+- date: 2026-09-28
+  context: Flight 14
+  text: Liftoff is nominal.
+  expect:
+  - type: launch
+    entity: flight:14
+- date: 2026-09-28
+  context: Flight 14
+  text: During ascent, one of B21's engines has shut down.
+  expect: []
+- date: 2026-09-28
+  context: Flight 14
+  text: S41 reaches SECO-1.
+  expect: []

@@ -1,0 +1,212 @@
+"""Wires the steps together. Contains no domain knowledge and no source knowledge.
+
+One bad input never stops a run: a failing source, an unreadable file, a document the pack cannot
+read or a segment the extractor cannot handle is set aside, counted, and shown in the digest.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from collections import Counter
+from collections.abc import Callable
+from datetime import UTC, datetime
+
+from hune.core.contracts import (
+    Claim,
+    Fact,
+    FactView,
+    HeldClaim,
+    Quarantined,
+    RawItem,
+    Segment,
+    fingerprint,
+)
+from hune.core.files import Files
+from hune.core.journal import Collection, Journal, SourceReport
+from hune.core.ports import Connector, DomainPack, Draft, Extractor, Postponed
+from hune.core.raw_store import RawStore
+from hune.core.reconcile import compare, reconcile
+
+log = logging.getLogger("hune")
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip().casefold()
+
+
+def _short(error: Exception) -> str:
+    text = str(error).splitlines()[0][:160] if str(error) else ""
+    return f"{type(error).__name__}: {text}".rstrip(": ")
+
+
+class Pipeline:
+    def __init__(
+        self,
+        pack: DomainPack,
+        connectors: list[Connector],
+        extractor: Extractor,
+        files: Files,
+        clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self.pack = pack
+        self.connectors = connectors
+        self.extractor = extractor
+        self.files = files
+        self.raw_store = RawStore(files)
+        self.journal = Journal(files)
+        self.rejected: Counter[str] = Counter()
+        self.quarantined: dict[str, Quarantined] = {}
+        self.postponed = 0
+        self._clock = clock
+        self._claims_of: dict[tuple[str, str, str], list[Claim]] = {}
+        self._drafts_of: dict[str, list[Draft]] = {}
+        self._kept: dict[str, str] | None = None  # extractions of a costly extractor
+        self._documents = 0
+
+    # --- Collecting -------------------------------------------------------------------------
+
+    def collect(self) -> Collection:
+        """Run every connector. One failing source never stops the others."""
+        started = self._clock()
+        sources: dict[str, SourceReport] = {}
+        for connector in self.connectors:
+            seen = written = removed = 0
+            try:
+                for batch in connector.fetch():
+                    stored = self.raw_store.add(connector.source_id, batch)
+                    seen, written = seen + stored.seen, written + stored.written
+                    removed += stored.removed
+            except Exception as error:
+                log.warning("source %s failed: %s", connector.source_id, _short(error))
+                log.debug("details", exc_info=True)
+                report = SourceReport(
+                    status="failed",
+                    seen=seen,
+                    written=written,
+                    removed=removed,
+                    error=_short(error),
+                )
+            else:
+                report = SourceReport(status="ok", seen=seen, written=written, removed=removed)
+            sources[connector.source_id] = report
+        collection = Collection(started_at=started, finished_at=self._clock(), sources=sources)
+        self.journal.record(collection)
+        return collection
+
+    # --- Facts --------------------------------------------------------------------------------
+
+    def facts(self, moment: datetime) -> tuple[list[Fact], list[HeldClaim]]:
+        """Rebuild the facts as they were known at `moment`."""
+        revisions, unreadable = self.raw_store.read(moment)
+        for problem in unreadable:
+            self._quarantine(problem.where, problem.reason)
+        # Only the latest revision of a document counts: an edit replaces what it used to say,
+        # and a document removed by its source says nothing any more.
+        latest = {(r.source_id, r.item_id): r for r in revisions}
+        self._documents = len(latest)
+        claims: list[Claim] = []
+        for raw in latest.values():
+            if not raw.removed:
+                claims += self._claims(raw)
+        return reconcile(claims, self.pack)
+
+    def view(
+        self, since: datetime, until: datetime, collection: Collection | None = None
+    ) -> FactView:
+        """What changed between two moments. By default, `collection` is the last before `until`."""
+        before, _ = self.facts(since)
+        after, held = self.facts(until)
+        collection = collection or self.journal.last_collection(until)
+        return FactView(
+            subject=self.pack.name,
+            since=since,
+            until=until,
+            changes=tuple(compare(before, after, self.pack)),
+            held=tuple(held),
+            collected_at=collection.started_at if collection else None,
+            unread_sources=collection.unread if collection else (),
+            silent_sources=collection.silent if collection else (),
+            quarantined=tuple(self.quarantined.values()),
+            postponed=self.postponed,
+            documents=self._documents,
+            facts=len(after),
+            rejected=sum(self.rejected.values()),
+            pack_version=self.pack.version,
+            extractor_version=self.extractor.version,
+        )
+
+    def _quarantine(self, where: str, reason: str) -> None:
+        if where not in self.quarantined:
+            log.warning("set aside %s: %s", where, reason)
+            self.quarantined[where] = Quarantined(where=where, reason=reason)
+
+    def _claims(self, raw: RawItem) -> list[Claim]:
+        """Claims of one revision, computed once per run."""
+        key = (raw.source_id, raw.item_id, raw.revision)
+        if key not in self._claims_of:
+            try:
+                self._claims_of[key] = self._read(raw)
+            except Exception as error:
+                log.debug("details", exc_info=True)
+                self._quarantine(f"{raw.source_id}: {raw.url or raw.item_id}", _short(error))
+                self._claims_of[key] = []
+        return self._claims_of[key]
+
+    def _read(self, raw: RawItem) -> list[Claim]:
+        reading = self.pack.read(raw)
+        claims = list(reading.claims)
+        for segment in reading.segments:
+            for draft in self._drafts(segment, raw):
+                quote = _squash(draft.quote)
+                if not quote or quote not in _squash(segment.text):
+                    self.rejected["quote not found in the source text"] += 1
+                    continue
+                try:
+                    claim = self.pack.normalise(draft, segment, raw, self.extractor.version)
+                except Exception:
+                    log.debug("details", exc_info=True)
+                    self.rejected["draft the domain pack cannot read"] += 1
+                    continue
+                if claim is None:
+                    self.rejected["refused by the domain pack"] += 1
+                else:
+                    claims.append(claim)
+        stamp = {"credit": raw.credit, "tentative": raw.tentative}
+        return [claim.model_copy(update=stamp) for claim in claims]
+
+    def _drafts(self, segment: Segment, raw: RawItem) -> list[Draft]:
+        """Extract once per distinct segment: an edited document only pays for its new lines."""
+        schema = json.dumps(dict(self.pack.schema), sort_keys=True)
+        key = fingerprint(self.extractor.version, self.pack.prompt, schema, segment.fingerprint)
+        if key in self._drafts_of:
+            return self._drafts_of[key]
+        name = f"extractions/{key}.json"
+        drafts: list[Draft] | None = None
+        if self.extractor.costly:
+            if self._kept is None:  # read once per run
+                self._kept = self.files.read_many(self.files.keys("extractions/"))
+            if name in self._kept:
+                try:
+                    drafts = [Draft.model_validate(d) for d in json.loads(self._kept[name])]
+                except ValueError:
+                    drafts = None  # a damaged entry is extracted again
+        if drafts is None:
+            try:
+                drafts = self.extractor.extract(segment, self.pack)
+            except Postponed:
+                self.postponed += 1
+                self._drafts_of[key] = []
+                return []
+            except Exception as error:
+                log.debug("details", exc_info=True)
+                where = f"{raw.source_id}: {raw.url or raw.item_id}, segment {segment.fingerprint}"
+                self._quarantine(where, f"not extracted, {_short(error)}")
+                self._drafts_of[key] = []  # tried once per run, and again at the next run
+                return []
+            if self.extractor.costly:
+                text = json.dumps([d.model_dump() for d in drafts], ensure_ascii=False)
+                self.files.write(name, text)
+        self._drafts_of[key] = drafts
+        return drafts

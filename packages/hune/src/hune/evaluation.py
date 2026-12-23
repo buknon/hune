@@ -1,0 +1,85 @@
+"""Scores an extractor against annotated text. Same measure for the rules and for the LLM."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import yaml
+
+from hune.core.contracts import Claim, RawItem, Segment, When
+from hune.core.ports import DomainPack, Extractor
+
+Key = tuple[str, str, str, str, frozenset]
+
+
+@dataclass
+class Score:
+    segments: int = 0
+    found: int = 0
+    missed: list[str] = field(default_factory=list)
+    wrong: list[str] = field(default_factory=list)
+
+    @property
+    def precision(self) -> float:
+        returned = self.found + len(self.wrong)
+        return self.found / returned if returned else 1.0
+
+    @property
+    def recall(self) -> float:
+        expected = self.found + len(self.missed)
+        return self.found / expected if expected else 1.0
+
+    def report(self) -> str:
+        lines = [
+            f"segments  {self.segments}",
+            f"precision {self.precision:.0%} ({self.found} right, {len(self.wrong)} wrong)",
+            f"recall    {self.recall:.0%} ({self.found} found, {len(self.missed)} missed)",
+        ]
+        lines += [f"  missed: {m}" for m in self.missed]
+        lines += [f"  wrong:  {w}" for w in self.wrong]
+        return "\n".join(lines)
+
+
+def evaluate(extractor: Extractor, pack: DomainPack, golden: Path) -> Score:
+    score = Score()
+    for case in yaml.safe_load(golden.read_text(encoding="utf-8")):
+        score.segments += 1
+        day = case["date"]
+        at = datetime(day.year, day.month, day.day, tzinfo=UTC)
+        segment = Segment(text=case["text"], context=case.get("context"), when=When(at=at))
+        raw = RawItem(
+            source_id="golden",
+            item_id="golden",
+            revision="1",
+            content_type="golden",
+            url="",
+            published_at=at,
+            fetched_at=at,
+            payload={},
+        )
+        drafts = extractor.extract(segment, pack)
+        claims = [pack.normalise(d, segment, raw, extractor.version) for d in drafts]
+        actual = {_key(c) for c in claims if c is not None}
+        expected = {_expected(e, day) for e in case["expect"]}
+        score.found += len(actual & expected)
+        score.missed += [f"{_show(k)} <- {case['text']}" for k in expected - actual]
+        score.wrong += [f"{_show(k)} <- {case['text']}" for k in actual - expected]
+    return score
+
+
+def _key(claim: Claim) -> Key:
+    day = claim.when.at.date().isoformat()
+    return claim.type, claim.entity, claim.status, day, frozenset(claim.attributes.items())
+
+
+def _expected(entry: dict, default_day: date) -> Key:
+    known = {"type", "entity", "status", "date"}
+    attributes = frozenset((k, v) for k, v in entry.items() if k not in known)
+    day = entry.get("date", default_day).isoformat()
+    return entry["type"], entry["entity"], entry.get("status", "occurred"), day, attributes
+
+
+def _show(key: Key) -> str:
+    return " ".join([*key[:4], *(f"{k}={v}" for k, v in sorted(key[4]))])

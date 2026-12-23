@@ -1,0 +1,59 @@
+# Who publishes, and how much weight it carries.
+# tier: official (SpaceX, its owner, public authorities), observer (sees the site first hand),
+#       unknown (anyone else, including those who compile others: they corroborate nothing).
+# An official publisher is only recognised by its account or its host name, never by a label.
+# People are named by the public name of their account.
+publishers:
+  - { key: spacex, name: SpaceX, tier: official, match: [spacex, spacex.com] }
+  - { key: elonmusk, name: Elon Musk, tier: official, match: [elon, elonmusk] }
+  - { key: starbase-city, name: Ville de Starbase, tier: official, match: [starbase.texas.gov, city of starbase] }
+  - { key: faa, name: FAA, tier: official, match: [faa, faa.gov, fly.faa.gov, tfr.faa.gov] }
+  - { key: nasa, name: NASA, tier: official, match: [nasa, nasa.gov] }
+  - { key: fcc, name: FCC, tier: official, match: [fcc, fcc.gov] }
+  - { key: nsf, name: NASASpaceflight, tier: observer, match: [nsf, nsf full livestream, nasaspaceflight, nasaspaceflight.com] }
+  - { key: labpadre, name: Avid Space, tier: observer, match: [avid space, labpadre] }
+  - { key: vix, name: ViX, tier: observer, match: [vix, vickicocks15] }
+  - { key: trackingthesb, name: TrackingTheSB, tier: observer, match: [trackingthesb] }
+  - { key: rgv, name: RGV Aerial, tier: observer, match: [rgv aerial, rgvaerialphotos] }
+  - { key: blobifie, name: Blobifie, tier: observer, match: [blobifie] }
+  - { key: starshipgazer, name: Starship Gazer, tier: observer, match: [starship gazer, starshipgazer] }
+  - { key: ringwatchers, name: Ringwatchers, tier: observer, match: [ringwatchers, ringwatchers.com] }
+  - { key: ll2, name: Launch Library 2, tier: unknown, match: [launch library 2, ll.thespacedevs.com] }
+
+# Labels that point to a copy, not to a publisher.
+ignored_labels: [archive, web.archive.org]
+
+# Order matters: the first pattern that matches at the earliest position wins.
+# `within` lets a precise place agree with the wider place that contains it.
+locations:
+  - { key: lc-39a, name: LC-39A, pattern: "(?:LC-|Pad )?39A(?: Starship pad)?", within: pad }
+  - { key: pad-1, name: Pad 1, pattern: "Pad 1\\b", within: pad }
+  - { key: pad-2, name: Pad 2, pattern: "Pad 2\\b", within: pad }
+  - { key: pad, name: pas de tir, pattern: "(?:the )?(?:launch site|Pad)\\b" }
+  - { key: masseys, name: Massey's, pattern: "Massey['’]?s" }
+  - { key: gigabay-fl, name: Gigabay (Floride), pattern: "Gigabay (?:FL|\\(Floride\\))|Florida Gigabay" }
+  - { key: gigabay-tx, name: Gigabay (Texas), pattern: "Gigabay(?: TX)?", within: production-site }
+  - { key: megabay-1, name: Megabay 1, pattern: "Mega ?bay 1", within: production-site }
+  - { key: megabay-2, name: Megabay 2, pattern: "Mega ?bay 2", within: production-site }
+  - { key: starfactory, name: Starfactory, pattern: "Starfactory", within: production-site }
+  - { key: ring-yard, name: ring yard, pattern: "ring ?yard", within: production-site }
+  - { key: production-site, name: site de production, pattern: "(?:the )?production(?: site)?" }
+  - { key: port, name: port de Brownsville, pattern: "Port of Brownsville|Brownsville Port" }
+  - { key: sea, name: la mer, pattern: "\\bat sea\\b" }
+  - { key: ksc-turn-basin, name: port du KSC, pattern: "(?:KSC )?turn basin" }
+
+# Site codes of the Starship Desk ledger. A code missing here gives no location.
+starship_desk_sites:
+  lc39a: lc-39a
+  pad1: pad-1
+  pad2: pad-2
+  masseys: masseys
+  gigabay-fl: gigabay-fl
+  gigabay-tx: gigabay-tx
+  mb1: megabay-1
+  mb2: megabay-2
+  sfc: starfactory
+  ringyard: ring-yard
+  port-bro: port
+  sea: sea
+  ksc-turn-basin: ksc-turn-basin

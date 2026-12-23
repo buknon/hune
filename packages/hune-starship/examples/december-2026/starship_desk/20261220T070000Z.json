@@ -1,0 +1,273 @@
+{
+  "updated": "2026-12-20T06:00:00+00:00",
+  "claims": [
+    {
+      "id": "c-fe3007f8d47d",
+      "date": "2026-12-19",
+      "seq": 0,
+      "summary": "Ship 43 was placed on Booster 23 at Pad 2.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-12-19"
+        }
+      ],
+      "effect": {
+        "type": "note",
+        "about": {
+          "type": "vehicle",
+          "vehicle": "S43"
+        },
+        "at": "pad2"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-536e241f57ba",
+      "date": "2026-12-18",
+      "seq": 23,
+      "summary": "Booster 24 went through a partial tanking test at LC-39A.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "NASASpaceflight",
+          "url": "https://www.youtube.com/@NASASpaceflight",
+          "posted": "2026-12-18"
+        }
+      ],
+      "effect": {
+        "type": "test",
+        "vehicle": "B24",
+        "test": "partial-tanking",
+        "at": "lc39a"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-3f2f84417c11",
+      "date": "2026-12-17",
+      "seq": 0,
+      "summary": "Booster 24 rolled from the Florida Gigabay to LC-39A.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@SpaceflightNow",
+          "url": "https://x.com/SpaceflightNow",
+          "posted": "2026-12-17"
+        },
+        {
+          "by": "@LabPadre",
+          "url": "https://x.com/LabPadre",
+          "posted": "2026-12-17"
+        }
+      ],
+      "effect": {
+        "type": "move",
+        "how": "roll",
+        "pieces": [
+          {
+            "type": "vehicle",
+            "vehicle": "B24"
+          }
+        ],
+        "from": "gigabay-fl",
+        "to": "lc39a"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-fe0426bf7bf8",
+      "date": "2026-12-13",
+      "seq": 0,
+      "summary": "Booster 24 went from the turn basin to the Florida Gigabay.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@Bubbinski",
+          "url": "https://x.com/Bubbinski",
+          "posted": "2026-12-13"
+        },
+        {
+          "by": "@ENNEPS",
+          "url": "https://x.com/ENNEPS",
+          "posted": "2026-12-13"
+        }
+      ],
+      "effect": {
+        "type": "move",
+        "how": "transport",
+        "pieces": [
+          {
+            "type": "vehicle",
+            "vehicle": "B24"
+          }
+        ],
+        "from": "ksc-turn-basin",
+        "to": "gigabay-fl"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-cdb0dbff4b7f",
+      "date": "2026-12-07",
+      "seq": 0,
+      "summary": "Ship 43 rolled from Massey's to Mega Bay 2.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-12-07"
+        }
+      ],
+      "effect": {
+        "type": "move",
+        "how": "roll",
+        "pieces": [
+          {
+            "type": "vehicle",
+            "vehicle": "S43"
+          }
+        ],
+        "from": "masseys",
+        "to": "mb2"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-b64282bfc446",
+      "date": "2026-12-07",
+      "seq": 0,
+      "summary": "Booster 24 rolled from the Texas Gigabay to the Port of Brownsville.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-12-07"
+        }
+      ],
+      "effect": {
+        "type": "move",
+        "how": "roll",
+        "pieces": [
+          {
+            "type": "vehicle",
+            "vehicle": "B24"
+          }
+        ],
+        "from": "gigabay-tx",
+        "to": "port-bro"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-539c553e88de",
+      "date": "2026-12-05",
+      "seq": 1,
+      "summary": "Ship 43 completed a six-engine static fire at Massey's.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "NASASpaceflight",
+          "url": "https://www.youtube.com/@NASASpaceflight",
+          "posted": "2026-12-05"
+        }
+      ],
+      "effect": {
+        "type": "test",
+        "vehicle": "S43",
+        "test": "static-fire",
+        "at": "masseys",
+        "result": "nominal"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-754aa8bae6a7",
+      "date": "2026-12-05",
+      "seq": 0,
+      "summary": "Ship 43 completed a single-engine static fire at Massey's.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "NASASpaceflight",
+          "url": "https://www.youtube.com/@NASASpaceflight",
+          "posted": "2026-12-05"
+        }
+      ],
+      "effect": {
+        "type": "test",
+        "vehicle": "S43",
+        "test": "static-fire",
+        "at": "masseys"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-example00001",
+      "date": "2026-10-09",
+      "seq": 1,
+      "summary": "Booster 23 is the booster of Flight 16.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-10-09"
+        }
+      ],
+      "effect": {
+        "type": "assign",
+        "flight": "F16",
+        "vehicle": "B23",
+        "role": "booster"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-414aea6fef9f",
+      "date": "2026-10-09",
+      "seq": 0,
+      "summary": "Ship 43 is the ship of Flight 16.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@NASASpaceflight",
+          "url": "https://x.com/NASASpaceflight",
+          "posted": "2026-10-09"
+        }
+      ],
+      "effect": {
+        "type": "assign",
+        "flight": "F16",
+        "vehicle": "S43",
+        "role": "ship"
+      },
+      "provenance": null
+    },
+    {
+      "id": "c-1d4e36254318",
+      "date": "2026-09-15",
+      "seq": 0,
+      "summary": "Section AX:4 of Ship 43 was stacked in Mega Bay 2.",
+      "confidence": "confirmed",
+      "sources": [
+        {
+          "by": "@VickiCocks15",
+          "url": "https://x.com/VickiCocks15",
+          "posted": "2026-09-15"
+        }
+      ],
+      "effect": {
+        "type": "stack",
+        "vehicle": "S43",
+        "slot": "AX:4",
+        "at": "mb2"
+      },
+      "provenance": null
+    }
+  ]
+}

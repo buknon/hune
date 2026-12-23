@@ -1,0 +1,80 @@
+# ADR 0008: Run on AWS with one function and one bucket
+
+Status: accepted, 2026-12-23. Never deployed: the stack is validated and tested with mocked
+providers, no more.
+
+## Context
+
+The pipeline must run once a day with nobody watching, because part of its evidence expires: the FAA
+removes a flight restriction from its public list soon after it ends. The project is also a public
+demonstration, built on AWS services only.
+
+The volume is small: five sources, a few dozen documents a day, one digest.
+
+## Decision
+
+```
+EventBridge Scheduler -> Lambda -> the sources, Amazon Bedrock
+                           |  `-> SNS: the digest, and the alarms
+                           `-> S3: raw items, extractions, run reports, digests
+```
+
+**1. One Lambda function runs the whole pipeline.** It is the same code as the command line
+(`hune.cli.execute`). ARM, Python 3.13, 15 minutes at most, no retry: a failed run is caught up by the
+next one, since each digest starts where the last one stopped.
+
+**2. One S3 bucket holds everything**, behind the four operations of `hune.core.files`. The local
+folder and the bucket are two implementations of the same interface, chosen by `HUNE_DATA_DIR`. The
+bucket is versioned and private, the function cannot delete, and the bucket outlives the stack. Each
+stored revision is read once per run.
+
+**3. EventBridge Scheduler starts the function every day at 08:07 UTC**, after the daily update of
+the community thread. What it cannot deliver goes to a queue.
+
+**4. The digest is sent by mail through SNS**, with "complet" or "partiel" in its subject. Two alarms
+use the same topic: the function failed, or it did not run for a day.
+
+**5. The model is called through the global inference profile of Claude Haiku 5.5, from
+us-east-1.** The contents are public, so the place of processing does not matter, and AWS prices this
+profile about 10 % below the geographic ones
+([Bedrock user guide](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html)).
+The role of the function can call this model through this profile, and nothing else.
+
+**6. Spending has two limits.** The extractor stops after a number of calls per run and leaves the
+rest for the next run, and the digest says so. A monthly budget on the account sends a mail at 80 %.
+The budget is optional: it covers the whole account, so it belongs in a dedicated one.
+
+**7. The stack is written in Terraform**, in `infra/`. The code of the function is built by
+`scripts/build-lambda.sh`, without Docker. A first version used the AWS CDK and was replaced the same
+day, at the request of the owner.
+
+**8. CodeBuild runs the checks on each push to the main branch** of the GitHub repository, through a
+connection that a person authorises once. Pull requests do not start a build: on a public repository
+they would let anyone run code in the account. The role of the build reads the repository and writes
+its log.
+
+## Left out, on purpose
+
+| Not there | Why | When it would come back |
+|---|---|---|
+| DynamoDB | facts are rebuilt from S3 at each run, in seconds | when a reader needs the facts without running the pipeline (ADR 0002) |
+| Step Functions | one function, one step | when a run no longer fits in one function |
+| VPC, NAT | the function only calls public addresses | never for this use |
+| KMS key of our own | public contents, encrypted by S3 | if private sources are added |
+| Reserved concurrency | new accounts have too low a quota to reserve any. Two runs at once are harmless (ADR 0007) | |
+| A remote Terraform state | one person, one machine | when a second person or a pipeline applies the stack |
+| AgentCore, Strands, a store of verdicts | they belong to the verification step (ADR 0005). Its store will be SQLite on a laptop and DynamoDB on AWS, behind one interface, since a file does not survive between two runs of a function | with ADR 0005 |
+
+## Consequences
+
+- Nothing runs between two executions, and nothing is paid for but storage. The estimate is under
+  5 USD a month. It rests on list prices that were not checked on the AWS pricing pages.
+- Lambda now allows 30 minutes
+  ([Lambda quotas](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html)). The
+  function keeps 15: with the ceiling of calls, a first run with the model spreads over a few days.
+- The first call of the model in an account must be made by someone allowed to subscribe to it. The
+  role of the function is not.
+- The sources may refuse the addresses of AWS. This cannot be known before the first run: a refused
+  source shows as "non lue" in the digest.
+- The region and the model are written in the stack and in the pipeline file. Changing one means
+  changing both.

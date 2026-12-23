@@ -1,0 +1,122 @@
+{
+  "posts": [
+    {
+      "post": {
+        "id": 55107067,
+        "name": "Starship Development Thread December 2026",
+        "ap_id": "https://sh.itjust.works/post/70803763",
+        "published": "2026-12-02T06:53:29.918760Z",
+        "updated": "2026-12-21T06:23:04.669062Z",
+        "deleted": false,
+        "removed": false,
+        "body": "Example: the body of the thread is left out."
+      },
+      "creator": {
+        "name": "threelonmusketeers",
+        "actor_id": "https://sh.itjust.works/u/threelonmusketeers"
+      }
+    }
+  ],
+  "comments": [
+    {
+      "comment": {
+        "id": 27492428,
+        "ap_id": "https://example.org/comment/27492428",
+        "content": "2026-12-19:\n\n- **Starbase TX:** Overnight, S43 moves from Megabay 2 to Pad 2. ([NSF 1](https://x.com/NASASpaceflight/status/EXAMPLE-1), [NSF 2](https://x.com/NASASpaceflight/status/EXAMPLE-2), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-3), [TrackingTheSB 1](https://x.com/TrackingTheSB/status/EXAMPLE-4), [RGV Aerial 1](https://x.com/RGVaerialphotos/status/EXAMPLE-5), [SpaceX](https://x.com/SpaceX/status/EXAMPLE-6))\n- S43 is placed on B23; ship quick disconnect engages. ([NSF](https://x.com/NASASpaceflight/status/EXAMPLE-7), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-8), [TrackingTheSB 1](https://x.com/TrackingTheSB/status/EXAMPLE-9), [Blobifie 1](https://x.com/Blobifie/status/EXAMPLE-10))\n- Road delay 'Pad to Production' for Dec 19 23:59 to Dec 20 04:00. ([starbase.texas.gov](https://starbase.texas.gov/EXAMPLE-11), [archive](https://web.archive.org/web/EXAMPLE-12), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-13))\n- Both LR11000 cranes are laid down. ([ViX](https://x.com/VickiCocks15/status/EXAMPLE-14))\n- S47 common dome enters Megabay 2. ([ViX](https://x.com/VickiCocks15/status/EXAMPLE-15))\n- **Flight 16:** Weather is a watch item, a Dec 20 launch is still possible. ([Elon 1](https://x.com/elonmusk/status/EXAMPLE-16), [Elon 2](https://x.com/elonmusk/status/EXAMPLE-17))\n- **Florida:** SpaceX confirm that propellant was loaded on B24; static fire NET January. ([SpaceX](https://x.com/SpaceX/status/EXAMPLE-18))\n- B24 is removed from the LC-39A launch mount. ([NSF](https://x.com/NASASpaceflight/status/EXAMPLE-19), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-20), [Blobifie 1](https://x.com/Blobifie/status/EXAMPLE-21))",
+        "published": "2026-12-20T05:50:34.522695Z",
+        "updated": "2026-12-20T05:58:36.133852Z",
+        "deleted": false,
+        "removed": false
+      },
+      "creator": {
+        "name": "threelonmusketeers",
+        "actor_id": "https://sh.itjust.works/u/threelonmusketeers"
+      },
+      "post": {
+        "id": 55107067,
+        "name": "Starship Development Thread December 2026",
+        "ap_id": "https://sh.itjust.works/post/70803763",
+        "published": "2026-12-02T06:53:29.918760Z",
+        "updated": "2026-12-21T06:23:04.669062Z",
+        "deleted": false,
+        "removed": false,
+        "body": "Example: the body of the thread is left out."
+      }
+    },
+    {
+      "comment": {
+        "id": 27476096,
+        "ap_id": "https://example.org/comment/27476096",
+        "content": "2026-12-18:\n\n- **Starbase TX:** B23 moves from Megabay 1 to Pad 2. ([NSF 1](https://x.com/NASASpaceflight/status/EXAMPLE-1), [NSF 2](https://x.com/NASASpaceflight/status/EXAMPLE-2), [Avid Space](https://x.com/LabPadre/status/EXAMPLE-3), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-4), [Blobifie 1](https://x.com/Blobifie/status/EXAMPLE-5), [SpaceX](https://x.com/SpaceX/status/EXAMPLE-6))\n- B26 transfer tube moves from Starfactory to Megabay 1. ([ViX](https://x.com/VickiCocks15/status/EXAMPLE-7))\n- B23 is placed on the Pad 2 launch mount. ([NSF](https://x.com/NASASpaceflight/status/EXAMPLE-8), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-9))\n- Booster quick disconnects engage B23, retract and reengage. ([ViX 1](https://x.com/VickiCocks15/status/EXAMPLE-10), [ViX 2](https://x.com/VickiCocks15/status/EXAMPLE-11))\n- S43 rollout delayed to Dec 18 23:59 to Dec 19 04:00. ([starbase.texas.gov](https://starbase.texas.gov/EXAMPLE-12), [archive](https://web.archive.org/web/EXAMPLE-13), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-14))\n- People working on the aft section of the S43 heat shield. ([ViX](https://x.com/VickiCocks15/status/EXAMPLE-15))\n- S43 exits Megabay 2. ([NSF](https://x.com/NASASpaceflight/status/EXAMPLE-16), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-17), [Blobifie](https://x.com/Blobifie/status/EXAMPLE-18))\n- **McGregor:** R-vac R3.181 (flown on S42) returns to the testing area. ([ringwatchers](https://ringwatchers.com/EXAMPLE-19))\n- **Florida:** B24 cryo test, the first at the LC-39A Starship pad. ([NSF 1](https://x.com/NASASpaceflight/status/EXAMPLE-20), [NSF 2](https://x.com/NASASpaceflight/status/EXAMPLE-21), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-22), [TrackingTheSB](https://x.com/TrackingTheSB/status/EXAMPLE-23), [Blobifie 1](https://x.com/Blobifie/status/EXAMPLE-24))",
+        "published": "2026-12-19T06:55:13.558274Z",
+        "updated": "2026-12-19T06:55:25.722023Z",
+        "deleted": false,
+        "removed": false
+      },
+      "creator": {
+        "name": "threelonmusketeers",
+        "actor_id": "https://sh.itjust.works/u/threelonmusketeers"
+      },
+      "post": {
+        "id": 55107067,
+        "name": "Starship Development Thread December 2026",
+        "ap_id": "https://sh.itjust.works/post/70803763",
+        "published": "2026-12-02T06:53:29.918760Z",
+        "updated": "2026-12-21T06:23:04.669062Z",
+        "deleted": false,
+        "removed": false,
+        "body": "Example: the body of the thread is left out."
+      }
+    },
+    {
+      "comment": {
+        "id": 27455433,
+        "ap_id": "https://example.org/comment/27455433",
+        "content": "2026-12-17:\n\n- **McGregor:** R3.316 (new highest) leaves the test site, R3.251 (flown on S42) arrives. ([ringwatchers](https://ringwatchers.com/EXAMPLE-1))\n- **Florida:** Overnight, B24 moves from Gigabay FL to LC-39A. ([NSF 1](https://x.com/NASASpaceflight/status/EXAMPLE-2), [NSF 2](https://x.com/NASASpaceflight/status/EXAMPLE-3), [Avid Space](https://x.com/LabPadre/status/EXAMPLE-4), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-5), [SpaceX](https://x.com/SpaceX/status/EXAMPLE-6))\n- B24 is lifted onto the launch mount. ([NSF](https://x.com/NASASpaceflight/status/EXAMPLE-7), [Avid Space 1](https://x.com/LabPadre/status/EXAMPLE-8), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-9), [SpaceX](https://x.com/SpaceX/status/EXAMPLE-10))\n- B24 wet dress rehearsal scheduled for Dec 18 07:00 to 19:00. ([NSF](https://x.com/NASASpaceflight/status/EXAMPLE-11))\n- **Starbase TX:** (Dec 16th addendum) Pad 2 conducted deluge tests. ([ViX](https://x.com/VickiCocks15/status/EXAMPLE-12))\n- Overnight, S45 moves from Massey's to Megabay 2. ([NSF](https://x.com/NASASpaceflight/status/EXAMPLE-13), [ViX 1](https://x.com/VickiCocks15/status/EXAMPLE-14), [ViX 2](https://x.com/VickiCocks15/status/EXAMPLE-15), [RGV Aerial](https://x.com/RGVaerialphotos/status/EXAMPLE-16))\n- S40 aft flaps are driven away after removal. ([Blobifie](https://x.com/Blobifie/status/EXAMPLE-17))\n- Road delay 'Production to Pad' for Dec 18 01:00 to 04:00, presumably B23 rollout. ([starbase.texas.gov](https://starbase.texas.gov/EXAMPLE-18), [archive](https://web.archive.org/web/EXAMPLE-19), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-20))\n- B23 observed in the doorway of Megabay 1. ([TrackingTheSB 1](https://x.com/TrackingTheSB/status/EXAMPLE-21), [TrackingTheSB 2](https://x.com/TrackingTheSB/status/EXAMPLE-22))\n- Ship transport stand enters Megabay 2. ([TrackingTheSB](https://x.com/TrackingTheSB/status/EXAMPLE-23))\n- **Flight 16:** FAA launch advisory for Dec 20 15:00 to 16:55 CST. ([fly.faa.gov](https://fly.faa.gov/EXAMPLE-24), [archive](https://web.archive.org/web/EXAMPLE-25))",
+        "published": "2026-12-18T06:35:09.563344Z",
+        "updated": "2026-12-18T07:09:46.548987Z",
+        "deleted": false,
+        "removed": false
+      },
+      "creator": {
+        "name": "threelonmusketeers",
+        "actor_id": "https://sh.itjust.works/u/threelonmusketeers"
+      },
+      "post": {
+        "id": 55107067,
+        "name": "Starship Development Thread December 2026",
+        "ap_id": "https://sh.itjust.works/post/70803763",
+        "published": "2026-12-02T06:53:29.918760Z",
+        "updated": "2026-12-21T06:23:04.669062Z",
+        "deleted": false,
+        "removed": false,
+        "body": "Example: the body of the thread is left out."
+      }
+    },
+    {
+      "comment": {
+        "id": 27435000,
+        "ap_id": "https://example.org/comment/27435000",
+        "content": "2026-12-16:\n\n- **Flight 16:** Launch added to the FAA Operations Advisory for NET Dec 20 21:00 UTC. ([SpaceNotices](https://x.com/SpaceNotices/status/EXAMPLE-1), [fly.faa.gov](https://fly.faa.gov/EXAMPLE-2))\n- **Production site:** HLS Cabin 1 test article (S60.3) stacked on its payload bay. ([ViX](https://x.com/VickiCocks15/status/EXAMPLE-3))\n- S40 aft flaps removed. ([ViX](https://x.com/VickiCocks15/status/EXAMPLE-4), [Blobifie](https://x.com/Blobifie/status/EXAMPLE-5))\n- B23 briefly exits Megabay 1; booster now has decals. ([NSF](https://x.com/NASASpaceflight/status/EXAMPLE-6), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-7))\n- B23 enters Megabay 1. ([ViX](https://x.com/VickiCocks15/status/EXAMPLE-8))\n- **Launch site:** Launch mount service structure removed from Pad 2. ([ViX 1](https://x.com/VickiCocks15/status/EXAMPLE-9), [ViX 2](https://x.com/VickiCocks15/status/EXAMPLE-10))\n- Road delay 'Production to Pad' for Dec 17 10:00 to 14:00 is posted, then removed. ([Avid Space](https://x.com/LabPadre/status/EXAMPLE-11), [ViX 1](https://x.com/VickiCocks15/status/EXAMPLE-12), [ViX 2](https://x.com/VickiCocks15/status/EXAMPLE-13))\n- Pad 2 full test of the deluge system. ([NSF](https://x.com/NASASpaceflight/status/EXAMPLE-14))\n- **Massey's:** Road delay 'Masseys to Production' for Dec 16 23:59 to Dec 17 04:00. ([starbase.texas.gov](https://starbase.texas.gov/EXAMPLE-15), [archive](https://web.archive.org/web/EXAMPLE-16), [ViX](https://x.com/VickiCocks15/status/EXAMPLE-17))\n- S45 undergoes its third cryo test. ([ViX](https://x.com/VickiCocks15/status/EXAMPLE-18))\n- **McGregor:** Two R-vacs leave the test site. ([ringwatchers 1](https://ringwatchers.com/EXAMPLE-19), [ringwatchers 2](https://ringwatchers.com/EXAMPLE-20))\n- **Florida:** B24 begins rollout to LC-39A. ([NSF full livestream](https://www.youtube.com/watch?v=EXAMPLE-21))",
+        "published": "2026-12-17T06:19:21.533162Z",
+        "updated": "2026-12-17T06:31:10.526383Z",
+        "deleted": false,
+        "removed": false
+      },
+      "creator": {
+        "name": "threelonmusketeers",
+        "actor_id": "https://sh.itjust.works/u/threelonmusketeers"
+      },
+      "post": {
+        "id": 55107067,
+        "name": "Starship Development Thread December 2026",
+        "ap_id": "https://sh.itjust.works/post/70803763",
+        "published": "2026-12-02T06:53:29.918760Z",
+        "updated": "2026-12-21T06:23:04.669062Z",
+        "deleted": false,
+        "removed": false,
+        "body": "Example: the body of the thread is left out."
+      }
+    }
+  ]
+}
