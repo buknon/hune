@@ -1,12 +1,13 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: ["infra/**", "**/*.tf", "**/*.tfvars", "**/*.tftest.hcl", "buildspec.yml"]
+fileMatchPattern: ["infra/**", "bootstrap/**", "**/*.tf", "**/*.tfvars", "**/*.tftest.hcl", "buildspec.yml"]
 ---
 
 # Terraform and AWS rules
 
-The stack is described in ADR 0008. Keep it in line with that ADR, or change the ADR in the same
-branch.
+The stack is described in ADR 0008 and the deployment in ADR 0009. Keep it in line with them, or
+change the ADR in the same branch. `bootstrap/` holds the state bucket, the CodeBuild project, its
+role and the permissions boundary; `infra/` holds the stack, applied only by that project.
 
 - **Least privilege.** Each IAM statement names its actions and its resources. No `"*"` action, no
   `"*"` resource unless the API cannot take a resource (say why in a comment). The function role
@@ -20,5 +21,6 @@ branch.
   `terraform.tfstate*` or `.env`. Contact and e-mail values come from variables.
 - The bucket stays private, versioned, TLS-only and `prevent_destroy`. Pull requests do not start a
   CodeBuild build (public repository).
-- A new resource gets a test in `infra/tests/` when it changes what is created or who can do what.
+- A new resource gets a test in `infra/tests/` (or `bootstrap/tests/`) when it changes what is created or who can do what.
+- A role created by `infra/` carries `permissions_boundary_arn`. A right added to the deployment role in `bootstrap/iam.tf` names its actions and its `hune-*` resource.
 - The region and the model are written in the stack and in the pipeline file: change both together.
