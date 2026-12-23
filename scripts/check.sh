@@ -20,6 +20,9 @@ if command -v terraform >/dev/null; then
     terraform -chdir=$folder validate
     terraform -chdir=$folder test # providers are mocked: no AWS account is needed
   done
+elif [ -n "${CODEBUILD_BUILD_ID:-}" ]; then
+  echo "terraform is not installed, and CodeBuild must not deploy without checking the stack" >&2
+  exit 1
 else
   echo "terraform is not installed: the AWS stack was not checked"
 fi
