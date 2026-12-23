@@ -28,6 +28,7 @@ resource "aws_codebuild_project" "deploy" {
   name                   = local.name
   description            = "Hune: checks, then applies infra/ on each push to main"
   service_role           = aws_iam_role.deploy.arn
+  depends_on             = [aws_iam_role_policy.deploy] # CodeBuild checks the role may use the connection when it creates the project
   build_timeout          = 30
   concurrent_build_limit = 1 # two applies at once would only wait for the lock
 
