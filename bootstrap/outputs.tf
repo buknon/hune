@@ -17,3 +17,8 @@ output "boundary" {
   description = "The permissions boundary that every role of infra/ must carry."
   value       = aws_iam_policy.boundary.arn
 }
+
+output "deploy_policy" {
+  description = "The policy of the deployment role, to give to the IAM simulator (README.md, step 4)."
+  value       = aws_iam_role_policy.deploy.policy
+}

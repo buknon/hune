@@ -19,7 +19,8 @@ the deployment, and the protection of `main`, are the whole security of the proj
 `scripts/check.sh`, builds the function, runs `terraform plan -out`, then applies that plan
 ([`buildspec.yml`](../../buildspec.yml)). A failed check stops the build before any change. The plan
 stays in the build log. The webhook has one group of filters, the event `PUSH` and the branch
-`^refs/heads/main$`: no pull request, no other branch, no tag.
+`^refs/heads/main$`, and the actor must be one of the GitHub ids listed at the `apply` of the bootstrap:
+no pull request, no other branch, no tag, no other person.
 
 **2. A small second Terraform folder, `bootstrap/`, holds what the deployment cannot create for
 itself.** It is applied once, by a person with an administrator profile, with a local state that is
@@ -39,18 +40,25 @@ resource is limited to `hune-<subject>-*`, regional rights carry a region condit
 delete the data bucket or its objects. The full table is in
 [`bootstrap/README.md`](../../bootstrap/README.md).
 
-**4. Roles created by the deployment are capped by a boundary.** `iam:CreateRole` and
-`iam:PutRolePolicy` are allowed only on roles that carry `hune-boundary`, and lifting a boundary is
-denied everywhere. The boundary holds what the function and the schedule need and nothing else, so a
-change on `main` cannot give a role of the stack more than that.
+**4. Roles created by the deployment are capped by a boundary.** `iam:CreateRole` and the actions
+that change or delete a role are allowed only on roles that carry `hune-boundary`, and lifting a
+boundary is denied everywhere. The boundary holds the kinds of right that the function and the
+schedule use, with no delete and no IAM. It is wider than they are on one point: it allows
+`bedrock:InvokeModel` on any foundation model and on any global inference profile of the account. The
+one model is fixed by the inline policy in `infra/main.tf`, which a merge can change. So a change on
+`main` cannot give a role of the stack more kinds of right than these, but it can point the function
+at another model.
 
 **5. The deployment cannot change its own rights.** Its own role, the boundary, the project and the
 connection are explicitly denied, and the role is only allowed the `infra/` part of the state bucket.
 A change to them is a second manual `apply` of `bootstrap/` by a person.
 
 **6. The protection of `main` is a condition of this decision**, not an option: direct pushes
-forbidden, a pull request with at least one review, and the checks required. It is set on GitHub, which
-no file of this repository can enforce; `bootstrap/README.md` lists it as step 0.
+forbidden, a pull request, and the checks required, with a review by a code owner
+(`.github/CODEOWNERS`) when a second person can give it. It is set on GitHub, which no file of this
+repository can enforce; `bootstrap/README.md` lists it as step 0 and says what a single maintainer can
+and cannot do. The filter on GitHub ids (point 1) is a second barrier that holds if this one is lost.
+It does not protect against the listed people.
 
 ## Consequences
 
@@ -62,11 +70,21 @@ no file of this repository can enforce; `bootstrap/README.md` lists it as step 0
 - A right missing from the list shows up as a failed build, not as a silent success. Adding it is a
   `bootstrap/` change. The list was derived from the resources, not run against AWS, so the first
   builds may need a few additions.
+- The rights over the data bucket include its policy, its public-access block and its versioning,
+  which `infra/` needs. A malicious merge could expose the bucket. The data are public summaries, and
+  the objects cannot be deleted.
+- The independent review of a change to `bootstrap/iam.tf` or `buildspec.yml`
+  (`.kiro/skills/review-terraform-pr`) is a procedure, not a control that GitHub enforces.
 - Two things cannot be bounded: `logs:DescribeLogGroups` and `cloudwatch:DescribeAlarms` read the
   account (the second names no resource at all), and the deployment may write any Lambda code and any
   inline policy within the boundary. Anyone who can merge to `main` can run code with the rights of
   the function.
-- The state holds the contact and the e-mail address, in a private bucket of the account.
+- The state holds the contact and the e-mail address, in a private bucket of the account. Its old
+  versions are removed after 90 days. The role of the deployment cannot delete the state, only its
+  lock file.
+- The checks run in the same container, with the same credentials, as the deployment. Terraform is
+  verified by a checksum file from the same site, without its signature; `uv` is pinned without a
+  hash; providers are fixed by the committed lock files.
 
 ## Alternatives considered
 

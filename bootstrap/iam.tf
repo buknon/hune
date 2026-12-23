@@ -275,7 +275,7 @@ resource "aws_iam_role_policy" "deploy" {
       },
       {
         # Only roles that carry the boundary. The condition key is documented for the policy actions;
-        # for the others it is the author's reading and awaits the IAM simulator (README, step 3).
+        # for the others it is the author's reading and awaits the IAM simulator (README, step 4).
         Sid    = "ChangeRolesUnderTheBoundary"
         Effect = "Allow"
         Action = [

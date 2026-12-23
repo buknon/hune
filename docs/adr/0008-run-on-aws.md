@@ -49,7 +49,8 @@ The budget is optional: it covers the whole account, so it belongs in a dedicate
 `scripts/build-lambda.sh`, without Docker. A first version used the AWS CDK and was replaced the same
 day, at the request of the owner.
 
-**8. CodeBuild runs the checks on each push to the main branch** of the GitHub repository, through a
+**8. CodeBuild runs the checks on each push to the main branch** (superseded by ADR 0009: it now
+also deploys) of the GitHub repository, through a
 connection that a person authorises once. Pull requests do not start a build: on a public repository
 they would let anyone run code in the account. The role of the build reads the repository and writes
 its log.
@@ -63,7 +64,7 @@ its log.
 | VPC, NAT | the function only calls public addresses | never for this use |
 | KMS key of our own | public contents, encrypted by S3 | if private sources are added |
 | Reserved concurrency | new accounts have too low a quota to reserve any. Two runs at once are harmless (ADR 0007) | |
-| A remote Terraform state | one person, one machine | when a second person or a pipeline applies the stack |
+| A remote Terraform state | one person, one machine | when a second person or a pipeline applies the stack (done in ADR 0009) |
 | AgentCore, Strands, a store of verdicts | they belong to the verification step (ADR 0005). Its store will be SQLite on a laptop and DynamoDB on AWS, behind one interface, since a file does not survive between two runs of a function | with ADR 0005 |
 
 ## Consequences

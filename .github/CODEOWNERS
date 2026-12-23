@@ -1,0 +1,8 @@
+# Who must review a change that can reach the AWS account (docs/adr/0009-deploy-with-codebuild-on-main.md).
+# Turn on "Require review from Code Owners" in the protection of main.
+/bootstrap/ @buknon
+/infra/ @buknon
+/buildspec.yml @buknon
+/scripts/ @buknon
+/.kiro/ @buknon
+/.github/ @buknon
