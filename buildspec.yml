@@ -9,7 +9,7 @@ env:
 phases:
   install:
     commands:
-      - pip install --quiet uv # uv brings its own Python when the image has no 3.12 or later
+      - pip install --quiet "uv==0.11.32" # pinned, not hashed (docs/adr/0009). uv brings its own Python when the image has no 3.12 or later
       - curl -sSfO "https://releases.hashicorp.com/terraform/${TERRAFORM}/terraform_${TERRAFORM}_linux_amd64.zip"
       - curl -sSf "https://releases.hashicorp.com/terraform/${TERRAFORM}/terraform_${TERRAFORM}_SHA256SUMS" | grep linux_amd64.zip | sha256sum -c -
       - unzip -q "terraform_${TERRAFORM}_linux_amd64.zip" terraform -d /usr/local/bin
