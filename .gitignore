@@ -25,7 +25,6 @@ coverage.xml
 crash.log
 *.tfvars
 !*.tfvars.example
-.terraform.lock.hcl
 override.tf
 override.tf.json
 *_override.tf
