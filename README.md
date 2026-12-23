@@ -10,8 +10,9 @@ The repository holds one generic engine, and one package per subject.
 | [`packages/hune`](packages/hune) | **Generic.** Knows no subject. | contracts, storage, run reports, merging, reliability, command line, Lemmy and replay connectors, rules and Bedrock extractors, Markdown renderer |
 | [`packages/hune-starship`](packages/hune-starship) | **Specific** to SpaceX's Starship program. | Starship Desk and Launch Library 2 connectors, vocabulary, schema, prompt, rules, wording, pipelines, examples, scores |
 
-Two more folders: [`infra/`](infra) holds the AWS stack in Terraform (one function, one bucket, the
-checks on each push), and `scripts/` the checks and the build of the function.
+Two more folders: [`infra/`](infra) holds the AWS stack in Terraform (one function, one bucket),
+[`bootstrap/`](bootstrap) what lets CodeBuild deploy it on each push to `main`, and `scripts/` the
+checks and the build of the function.
 
 The dependency goes one way: `hune-starship` uses `hune`, never the reverse. A test looks for a few
 subject words in the generic code, and `hune` passes its own tests without `hune-starship`.

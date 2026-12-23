@@ -1,52 +1,50 @@
 # Hune on AWS
 
 One Lambda function, started once a day by EventBridge Scheduler. It stores everything in one S3
-bucket and sends the digest by mail through SNS. CodeBuild runs the checks on each push. The reasons
-are in [ADR 0008](../docs/adr/0008-run-on-aws.md).
+bucket and sends the digest by mail through SNS. CodeBuild checks and deploys it on each push to
+`main`. The reasons are in [ADR 0008](../docs/adr/0008-run-on-aws.md) and
+[ADR 0009](../docs/adr/0009-deploy-with-codebuild-on-main.md).
 
 This stack is written in Terraform. It has never been applied: `terraform validate` accepts it, and
-`terraform test` checks what it would create, with mocked providers.
+`terraform test` checks what it would create, with mocked providers. **Nobody applies it by hand.**
+The state bucket, the CodeBuild project and its rights are created once by
+[`bootstrap/`](../bootstrap/README.md).
 
 | File | Holds |
 |---|---|
 | `main.tf` | bucket, topic, function and its role, schedule, alarms, optional budget |
-| `checks.tf` | GitHub connection, CodeBuild project and its webhook |
-| `variables.tf`, `outputs.tf`, `versions.tf` | settings, results, providers |
-| `tests/stack.tftest.hcl` | what must stay true: rights, schedule, alarms, triggers |
+| `variables.tf`, `outputs.tf`, `versions.tf` | settings, results, providers, S3 backend |
+| `tests/stack.tftest.hcl` | what must stay true: rights, schedule, alarms, boundary |
 
 ## Before the first deployment
 
-1. An AWS account, ideally dedicated to Hune, with credentials in your shell.
-2. [Terraform](https://developer.hashicorp.com/terraform/install) 1.9 or later, and
-   [uv](https://docs.astral.sh/uv/).
+1. An AWS account, ideally dedicated to Hune.
+2. The steps of [`bootstrap/README.md`](../bootstrap/README.md), in order: protection of `main`, the
+   state bucket, the GitHub connection, the CodeBuild project. They are done once, by a person.
 3. Only if you use the model: call Claude Haiku 5.5 once in the Bedrock console of us-east-1, with
    an administrator. The first call subscribes the account to the model, which the role of the
    function is not allowed to do.
 
 ## Deploy
 
-```bash
-scripts/build-lambda.sh                    # from the root of the repository
-cd infra
-terraform init
-terraform apply -var contact=you@example.org -var email=you@example.org
-```
+Merge a pull request into `main`. CodeBuild then runs `scripts/check.sh`, builds the function
+(`scripts/build-lambda.sh`), prints `terraform plan`, and applies that plan
+([`buildspec.yml`](../buildspec.yml)). Read the build in CloudWatch, log group
+`/aws/codebuild/hune-deploy`.
 
-| Variable | Role | Default |
+| Variable | Role | Where it comes from |
 |---|---|---|
-| `contact` | address sent to the sources, so that they can reach you | required |
-| `email` | receives the digest and the alarms | required |
-| `pipeline` | `pipelines/live.yaml` (rules) or `pipelines/live-bedrock.yaml` (model) | `pipelines/live.yaml` |
-| `budget_usd` | monthly budget of the whole account, with a mail at 80 % | none |
-| `checks_enabled` | create the CodeBuild project (see below) | `false` |
-| `repository` | GitHub repository checked by CodeBuild | `buknon/hune` |
-
-Write them once in `infra/terraform.tfvars`, which is not committed.
+| `contact` | address sent to the sources, so that they can reach you | `bootstrap/`, typed at its `apply` |
+| `email` | receives the digest and the alarms | `bootstrap/`, typed at its `apply` |
+| `budget_usd` | monthly budget of the whole account, with a mail at 80 % | `bootstrap/`, none by default |
+| `subject`, `region` | name the resources, and where they run | `bootstrap/`, same values as its own |
+| `permissions_boundary_arn` | policy that caps every role created here | `bootstrap/` |
+| `pipeline` | `pipelines/live.yaml` (rules) or `pipelines/live-bedrock.yaml` (model) | the default in `variables.tf`: change it in a pull request |
 
 Then confirm the subscription that SNS sends to `email`: without it, no digest and no alarm arrive.
 
-The state is kept in `infra/terraform.tfstate`, on your machine. Do not lose it: it is how Terraform
-knows what it created. For a lasting deployment, move it to an S3 backend.
+The state is in the bucket of `bootstrap/`, under `infra/terraform.tfstate`. The deployment is its
+only writer.
 
 ## First run
 
@@ -59,27 +57,21 @@ aws lambda invoke --function-name hune-starship --region us-east-1 /dev/stdout
 The answer is the summary of the run. Read `sources` first: a source with `"status": "failed"` or
 `"seen": 0` did not answer as expected, and the digest says so too.
 
-Start with `pipelines/live.yaml`. Once the sources answer, score the model on your laptop, then apply
-again with `-var pipeline=pipelines/live-bedrock.yaml`:
+Start with `pipelines/live.yaml`. Once the sources answer, score the model on your laptop, then change
+the default of `pipeline` in `variables.tf` to `pipelines/live-bedrock.yaml`, in a pull request:
 
 ```bash
 cd packages/hune-starship
 uv run hune eval pipelines/live-bedrock.yaml evaluation/golden_unseen.yaml
 ```
 
-## Checks on each push
+## What a push to `main` does
 
-AWS must be authorised on GitHub by a person, so this takes two steps.
-
-1. The first `apply` creates a connection named `hune-github`, in the state "pending".
-2. In the AWS console, open Developer Tools, Settings, Connections, then `hune-github`, and choose
-   "Update pending connection". Install the AWS connector on the repository `buknon/hune` only.
-3. Apply again with `-var checks_enabled=true`.
-
-From then on, each push to `main` starts `scripts/check.sh` in CodeBuild
-([`buildspec.yml`](../buildspec.yml)). Pull requests do not start a build: on a public repository,
-they would let anyone run code in your account. The role of the build can write its log and read the
-repository, nothing else.
+Only a push to `main` starts a build. Pull requests do not: on a public repository, they would let
+anyone run code in your account. That makes the protection of `main` (a reviewed pull request, no
+direct push) the security of the project: see step 0 of [`bootstrap/README.md`](../bootstrap/README.md).
+The role of the build can create, change and delete only what this stack creates, in one region, and
+only roles that carry the permissions boundary.
 
 ## What you get
 
@@ -91,7 +83,7 @@ repository, nothing else.
 | `s3://BUCKET/starship/raw/` | every revision of every document, FAA notices included |
 | the log group `/aws/lambda/hune-starship` | one line of JSON per run, kept 90 days |
 
-`terraform output` gives the name of the bucket.
+The name of the bucket is in the CodeBuild log, and in the S3 console (it starts with `hune-starship-`).
 
 ## Try the function without AWS
 
@@ -107,5 +99,6 @@ does not run on Lambda.
 
 ## Remove
 
-`terraform destroy` stops at the bucket, on purpose: it holds evidence that cannot be collected again.
-To leave the bucket in place and remove the rest, run `terraform state rm aws_s3_bucket.data` first.
+Nobody tears the stack down with Terraform. The data bucket holds evidence that cannot be collected
+again, and `prevent_destroy` stops any plan that would remove it. To retire the stack, a person
+removes the resources in the console and keeps the buckets.

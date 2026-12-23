@@ -1,7 +1,8 @@
 # ADR 0008: Run on AWS with one function and one bucket
 
 Status: accepted, 2026-12-23. Never deployed: the stack is validated and tested with mocked
-providers, no more.
+providers, no more. Revised on 2026-12-23: point 8 and the remote state are superseded by
+[ADR 0009](0009-deploy-with-codebuild-on-main.md).
 
 ## Context
 
