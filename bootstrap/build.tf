@@ -69,9 +69,9 @@ resource "aws_codebuild_project" "deploy" {
   }
 }
 
-# Pushes to the main branch, and nothing else: no pull request, no other branch, no tag. The
-# repository is public, so a build started by anyone's pull request would run their code with the
-# rights of this role.
+# Pushes to the main branch by the listed people, and nothing else: no pull request, no other branch,
+# no tag. The repository is public, so a build started by anyone's pull request would run their code
+# with the rights of this role. The actor filter holds if the protection of main is lost.
 resource "aws_codebuild_webhook" "push" {
   project_name = aws_codebuild_project.deploy.name
   build_type   = "BUILD"
@@ -84,6 +84,10 @@ resource "aws_codebuild_webhook" "push" {
     filter {
       type    = "HEAD_REF"
       pattern = "^refs/heads/main$"
+    }
+    filter {
+      type    = "ACTOR_ACCOUNT_ID"
+      pattern = "^(${join("|", var.github_actor_ids)})$"
     }
   }
 }

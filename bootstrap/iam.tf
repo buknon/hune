@@ -93,7 +93,12 @@ resource "aws_iam_role" "deploy" {
       Effect    = "Allow"
       Action    = "sts:AssumeRole"
       Principal = { Service = "codebuild.amazonaws.com" }
-      Condition = { StringEquals = { "aws:SourceAccount" = local.account } }
+      Condition = {
+        StringEquals = {
+          "aws:SourceAccount" = local.account
+          "aws:SourceArn"     = "arn:aws:codebuild:${local.at}:project/${local.name}" # this project, no other
+        }
+      }
     }]
   })
 }
@@ -106,10 +111,11 @@ resource "aws_iam_role_policy" "deploy" {
     Statement = [
       # --- The build itself: its log, the repository, the state -----------------------------------
       {
-        Sid      = "WriteItsLog"
-        Effect   = "Allow"
-        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
-        Resource = "${aws_cloudwatch_log_group.deploy.arn}:*"
+        Sid       = "WriteItsLog"
+        Effect    = "Allow"
+        Action    = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource  = "${aws_cloudwatch_log_group.deploy.arn}:*"
+        Condition = local.here
       },
       {
         Sid    = "ReadTheRepository"
@@ -129,10 +135,18 @@ resource "aws_iam_role_policy" "deploy" {
         Condition = { StringLike = { "s3:prefix" = ["infra/*"] } }
       },
       {
-        Sid      = "ReadAndWriteTheStateOfTheStack" # delete: the lock file is removed after each run
+        Sid      = "ReadAndWriteTheStateOfTheStack"
         Effect   = "Allow"
-        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+        Action   = ["s3:GetObject", "s3:PutObject"]
         Resource = "${aws_s3_bucket.state.arn}/infra/*"
+      },
+      {
+        # The S3 backend writes terraform.tfstate.tflock while it works and removes it after. The
+        # state itself cannot be deleted from here.
+        Sid      = "RemoveItsLockFile"
+        Effect   = "Allow"
+        Action   = "s3:DeleteObject"
+        Resource = "${aws_s3_bucket.state.arn}/infra/*.tflock"
       },
 
       # --- What infra/main.tf creates ---------------------------------------------------------------
@@ -260,9 +274,14 @@ resource "aws_iam_role_policy" "deploy" {
         }
       },
       {
-        Sid      = "ChangeRolePolicies"
-        Effect   = "Allow"
-        Action   = ["iam:PutRolePolicy", "iam:DeleteRolePolicy"]
+        # Only roles that carry the boundary. The condition key is documented for the policy actions;
+        # for the others it is the author's reading and awaits the IAM simulator (README, step 3).
+        Sid    = "ChangeRolesUnderTheBoundary"
+        Effect = "Allow"
+        Action = [
+          "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:UpdateAssumeRolePolicy", "iam:DeleteRole",
+          "iam:TagRole", "iam:UntagRole",
+        ]
         Resource = "arn:aws:iam::${local.account}:role/${local.app}-*"
         Condition = {
           StringEquals = { "iam:PermissionsBoundary" = local.boundary_arn }
@@ -272,9 +291,8 @@ resource "aws_iam_role_policy" "deploy" {
         Sid    = "ManageRoles"
         Effect = "Allow"
         Action = [
-          "iam:GetRole", "iam:DeleteRole", "iam:UpdateAssumeRolePolicy", "iam:GetRolePolicy",
-          "iam:ListRolePolicies", "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole",
-          "iam:TagRole", "iam:UntagRole", "iam:ListRoleTags",
+          "iam:GetRole", "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies",
+          "iam:ListInstanceProfilesForRole", "iam:ListRoleTags",
         ]
         Resource = "arn:aws:iam::${local.account}:role/${local.app}-*"
       },
