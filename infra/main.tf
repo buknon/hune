@@ -4,7 +4,9 @@
 #                              |  `-> SNS: the digest, and the alarms
 #                              `-> S3: raw items, extractions, run reports, digests
 #
-# See docs/adr/0008-run-on-aws.md for what was left out, and why.
+# See docs/adr/0008-run-on-aws.md for what was left out, and why. It is applied by CodeBuild on each
+# push to main, never by hand (docs/adr/0009-deploy-with-codebuild-on-main.md). The bucket of the
+# state, the permissions boundary and the CodeBuild project are in bootstrap/.
 
 data "aws_caller_identity" "current" {}
 
@@ -85,7 +87,8 @@ resource "aws_cloudwatch_log_group" "run" {
 }
 
 resource "aws_iam_role" "run" {
-  name = "${local.name}-run"
+  name                 = "${local.name}-run"
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -201,7 +204,8 @@ resource "aws_sqs_queue" "undelivered" {
 }
 
 resource "aws_iam_role" "schedule" {
-  name = "${local.name}-schedule"
+  name                 = "${local.name}-schedule"
+  permissions_boundary = var.permissions_boundary_arn
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

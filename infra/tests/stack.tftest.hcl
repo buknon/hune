@@ -40,11 +40,6 @@ mock_provider "aws" {
       arn = "arn:aws:logs:us-east-1:123456789012:log-group:hune-test"
     }
   }
-  mock_resource "aws_codeconnections_connection" {
-    defaults = {
-      arn = "arn:aws:codeconnections:us-east-1:123456789012:connection/test"
-    }
-  }
 }
 
 mock_provider "archive" {}
@@ -52,6 +47,8 @@ mock_provider "archive" {}
 variables {
   contact = "me@example.org"
   email   = "me@example.org"
+
+  permissions_boundary_arn = "arn:aws:iam::123456789012:policy/hune-boundary"
 }
 
 run "the_function_is_told_where_everything_is" {
@@ -207,10 +204,28 @@ run "nothing_optional_is_created_by_default" {
     error_message = "The budget covers the whole account: it must be asked for."
   }
 
+}
+
+run "every_role_carries_the_boundary" {
+  command = apply
+
   assert {
-    condition     = length(aws_codebuild_project.checks) == 0 && length(aws_codebuild_webhook.push) == 0
-    error_message = "The checks must wait for the GitHub connection to be authorised."
+    condition = (
+      aws_iam_role.run.permissions_boundary == var.permissions_boundary_arn
+      && aws_iam_role.schedule.permissions_boundary == var.permissions_boundary_arn
+    )
+    error_message = "The deployment may only create roles under the permissions boundary."
   }
+}
+
+run "a_boundary_of_another_name_is_refused" {
+  command = plan
+
+  variables {
+    permissions_boundary_arn = "arn:aws:iam::123456789012:policy/other"
+  }
+
+  expect_failures = [var.permissions_boundary_arn]
 }
 
 run "a_budget_is_added_on_request" {
@@ -227,37 +242,5 @@ run "a_budget_is_added_on_request" {
       && length(aws_budgets_budget.account[0].notification) == 2
     )
     error_message = "The budget must be monthly, of the given amount, with two notifications."
-  }
-}
-
-run "the_checks_build_pushes_to_main_and_reach_nothing_else" {
-  command = apply
-
-  variables {
-    checks_enabled = true
-  }
-
-  assert {
-    condition = (
-      aws_codebuild_project.checks[0].source[0].location == "https://github.com/buknon/hune.git"
-      && aws_codebuild_project.checks[0].source[0].auth[0].type == "CODECONNECTIONS"
-      && aws_codebuild_project.checks[0].concurrent_build_limit == 1
-    )
-    error_message = "The checks must build the GitHub repository through the connection, one build at a time."
-  }
-
-  assert {
-    condition = toset([
-      for f in one(aws_codebuild_webhook.push[0].filter_group).filter : "${f.type}=${f.pattern}"
-    ]) == toset(["EVENT=PUSH", "HEAD_REF=^refs/heads/main$"])
-    error_message = "Only pushes to the main branch may start a build: no pull request on a public repository."
-  }
-
-  assert {
-    condition = alltrue([
-      for action in flatten([for s in jsondecode(aws_iam_role_policy.checks[0].policy).Statement : s.Action]) :
-      startswith(action, "logs:") || startswith(action, "codeconnections:")
-    ])
-    error_message = "The build must only write its log and read the repository."
   }
 }

@@ -38,14 +38,12 @@ variable "budget_usd" {
   default     = null
 }
 
-variable "repository" {
-  description = "GitHub repository checked by CodeBuild, as owner/name."
+variable "permissions_boundary_arn" {
+  description = "Policy that caps every role created here. It comes from bootstrap/, and the deployment cannot create a role without it."
   type        = string
-  default     = "buknon/hune"
-}
 
-variable "checks_enabled" {
-  description = "Create the CodeBuild project. Set it to true once the GitHub connection is authorised in the console."
-  type        = bool
-  default     = false
+  validation {
+    condition     = can(regex("^arn:aws:iam::[0-9]{12}:policy/hune-", var.permissions_boundary_arn))
+    error_message = "Give the ARN of the hune-* boundary policy created by bootstrap/."
+  }
 }
