@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Every check, in one command. Run it before a commit; CodeBuild runs the same (buildspec.yml).
-# Needs uv. The checks of the AWS stack run when terraform is installed.
+# Needs uv. The checks of the AWS stack (bootstrap/ and infra/) run when terraform is installed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,10 +14,12 @@ uv export --quiet --no-emit-workspace --no-hashes -o /tmp/hune-requirements.txt
 uv run --no-sync pip-audit --disable-pip --no-deps -r /tmp/hune-requirements.txt
 
 if command -v terraform >/dev/null; then
-  terraform -chdir=infra fmt -check -recursive
-  terraform -chdir=infra init -backend=false -input=false >/dev/null
-  terraform -chdir=infra validate
-  terraform -chdir=infra test # providers are mocked: no AWS account is needed
+  for folder in bootstrap infra; do
+    terraform -chdir=$folder fmt -check -recursive
+    terraform -chdir=$folder init -backend=false -input=false >/dev/null
+    terraform -chdir=$folder validate
+    terraform -chdir=$folder test # providers are mocked: no AWS account is needed
+  done
 else
   echo "terraform is not installed: the AWS stack was not checked"
 fi

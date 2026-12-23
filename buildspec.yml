@@ -1,4 +1,7 @@
-# AWS CodeBuild: the checks of scripts/check.sh, on each push to the main branch.
+# AWS CodeBuild: checks, then deploys infra/. Started by a push to the main branch, and by nothing
+# else (bootstrap/build.tf). docs/adr/0009-deploy-with-codebuild-on-main.md says why.
+#
+# TF_VAR_*, TF_STATE_BUCKET and the role of the build come from the project (bootstrap/).
 version: 0.2
 env:
   variables:
@@ -12,4 +15,10 @@ phases:
       - unzip -q "terraform_${TERRAFORM}_linux_amd64.zip" terraform -d /usr/local/bin
   build:
     commands:
+      # Nothing is deployed unless every check passes.
       - scripts/check.sh
+      - scripts/build-lambda.sh
+      - terraform -chdir=infra init -reconfigure -input=false -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="key=infra/terraform.tfstate" -backend-config="region=${TF_VAR_region}"
+      # The plan stays in the log; the apply runs exactly this plan.
+      - terraform -chdir=infra plan -out=tfplan -input=false
+      - terraform -chdir=infra apply -input=false tfplan
