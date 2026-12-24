@@ -196,6 +196,7 @@ class FactView(Frozen):
     silent_sources: tuple[str, ...] = ()  # answered with nothing
     quarantined: tuple[Quarantined, ...] = ()
     postponed: int = 0  # segments left for a later run by an extractor that reached its ceiling
+    runaway: int = 0  # segments the model gave up on, at its output ceiling
     documents: int = 0
     facts: int = 0
     rejected: int = 0

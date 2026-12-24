@@ -50,11 +50,14 @@ input, 3.30 output, per million tokens; cache write 1.375, cache read 0.033):
    output. The measured median is 250 tokens and the longest completed answer was 6,001, so 8,192
    leaves room for the long ones. A higher ceiling only makes a runaway cost more (8,192 tokens is
    about 0.03 USD and 20 s).
-3. **A runaway call is not an error.** When the model stops on `max_tokens`, the extractor counts it
-   in `usage["runaway"]`, logs it, and returns no draft. The empty extraction is kept under the usual
-   key (ADR 0002: model, prompt, schema and segment), so the next run does not pay for that segment
-   again, and a new model, prompt or schema asks again. It follows ADR 0007: one bad input stops
-   neither a run nor an evaluation. Other incomplete answers (`content_filtered`,
+3. **A runaway call is not an error, and it is shown.** When the model stops on `max_tokens`, the
+   extractor counts it in `usage["runaway"]`, logs it and raises `Runaway`. The pipeline gives the
+   segment no draft and keeps a marker `extractions/<key>.runaway` under the usual key
+   (ADR 0002: model, prompt, schema and segment). The next run does not pay for that segment again,
+   and a new model, prompt or schema asks again. It follows ADR 0007: one bad input stops neither a run nor an evaluation, and it is set aside and
+   shown. Every run that meets the segment, kept or new, counts it in `runaway` of the summary and
+   adds a warning to the digest ("passage(s) non analysé(s) : le modèle n'a pas abouti"), so a reader
+   can tell it from "no news". Other incomplete answers (`content_filtered`,
    `malformed_model_output`) still raise, and the segment is set aside and tried again.
 4. **The function may call Ergo in the four regions of its profile.** The profile routes to us-east-1,
    us-east-2, us-west-1 and us-west-2, all allowed by the region-deny SCP (ADR 0008, second
@@ -70,9 +73,9 @@ input, 3.30 output, per million tokens; cache write 1.375, cache read 0.033):
   model is also allowed in us-west-1. No new resource, and the function still runs the rules pipeline.
 - The permissions boundary of `bootstrap/iam.tf` already allows it: `inference-profile/us.*` in the
   region of the stack, and `foundation-model/*` in any region. No change of `bootstrap/` is needed.
-- A run with a runaway call is not marked partial: the count shows only in the `extractor` part of the
-  summary and in the log. A segment that always runs away is silent until the model or the prompt
-  changes.
+- A run with a runaway call is not marked partial and keeps its exit code: the digest carries a
+  warning with the count, and the summary has `runaway`, at every run that meets the segment. A segment
+  that always runs away stays that way until the model, the prompt or the schema changes.
 - Ergo is a month old. The card promises 45 days' notice before an end of life.
 - Prompt v4 was tuned on Haiku's errors. Ergo ran it as is, so a prompt written for Ergo may do
   better or worse.
@@ -100,5 +103,6 @@ input, 3.30 output, per million tokens; cache write 1.375, cache read 0.033):
 - **Retry a runaway call once.** A model that loops on an input is likely to loop again, and the run
   pays twice.
 - **Mark the run partial on a runaway.** It would exit with code 2 at every run for a segment that
-  cannot be extracted, with nothing for anyone to do. Left out until it is seen in practice.
+  cannot be extracted, with nothing for anyone to do, and the digest subject would say "partiel"
+  for it. The digest warning shows it without that.
 - **The global Ergo profile.** Refused by the region-deny SCP, like Haiku's (ADR 0008).

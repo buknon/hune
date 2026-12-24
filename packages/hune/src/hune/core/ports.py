@@ -29,6 +29,18 @@ class Batch:
     answered: int | None = None
 
 
+class Runaway(Exception):
+    """Raised by an extractor whose call stopped at its output ceiling, without an answer.
+
+    The same input will probably do it again, so the pipeline keeps a marker with the ceiling
+    (not an empty extraction), counts the segment and shows it. A higher ceiling asks again.
+    """
+
+    def __init__(self, ceiling: int) -> None:
+        super().__init__(f"answer cut at {ceiling} tokens")
+        self.ceiling = ceiling
+
+
 class Postponed(Exception):
     """Raised by an extractor that has reached its ceiling for this run.
 

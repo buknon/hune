@@ -5,9 +5,9 @@ that each quote exists in the source, and the domain pack checks each entity.
 
 A failed call raises: the pipeline sets the segment aside and tries it again at the next run.
 A call that runs away is different: a model that thinks until `max_tokens` will do so again with
-the same input, so the segment gets no draft, is counted in `usage["runaway"]`, and the empty
-answer is kept like any other (ADR 0007, ADR 0010). It is paid for again only when the model, the
-prompt or the schema changes.
+the same input. It is counted in `usage["runaway"]` and raises `Runaway`: the pipeline sets no
+draft, keeps a marker with the ceiling, and shows the count in the digest (ADR 0007, ADR 0010). It
+is paid for again only when the model, the prompt or the schema changes, or the ceiling is raised.
 `max_calls` is a ceiling per run, against a replay or a loop that would cost more than expected.
 """
 
@@ -19,7 +19,7 @@ import logging
 from typing import Any
 
 from hune.core.contracts import Segment, fingerprint
-from hune.core.ports import DomainPack, Draft, Postponed
+from hune.core.ports import DomainPack, Draft, Postponed, Runaway
 
 log = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ class BedrockExtractor:
             client = boto3.client("bedrock-runtime", region_name=region, config=config)
         self._client = client
         self._model_id = model_id
-        self._max_tokens = max_tokens
+        self.max_tokens = max_tokens
         # Reasoning effort of the model. None leaves the default of the model, which thinks
         # before it answers on recent Claude models: its thinking counts in `max_tokens`.
         self._effort = effort
@@ -73,7 +73,7 @@ class BedrockExtractor:
             modelId=self._model_id,
             system=[{"text": pack.prompt}],
             messages=[{"role": "user", "content": [{"text": _describe(segment)}]}],
-            inferenceConfig={"maxTokens": self._max_tokens},
+            inferenceConfig={"maxTokens": self.max_tokens},
             outputConfig=output,
         )
         used = response.get("usage", {})
@@ -81,8 +81,8 @@ class BedrockExtractor:
         self.usage["output_tokens"] += used.get("outputTokens", 0)
         if response["stopReason"] == "max_tokens":
             self.usage["runaway"] += 1
-            log.warning("answer cut at %d tokens: no draft for this segment", self._max_tokens)
-            return []
+            log.warning("answer cut at %d tokens: no draft for this segment", self.max_tokens)
+            raise Runaway(self.max_tokens)
         if response["stopReason"] != "end_turn":
             raise RuntimeError(f"incomplete answer from the model: {response['stopReason']}")
         blocks = response["output"]["message"]["content"]

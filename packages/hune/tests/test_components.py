@@ -12,7 +12,7 @@ from hune.connectors.http import PoliteClient
 from hune.connectors.lemmy import LemmyConnector
 from hune.connectors.page import PageConnector, text_of
 from hune.core.contracts import Link, Segment
-from hune.core.ports import Postponed
+from hune.core.ports import Postponed, Runaway
 from hune.extractors.bedrock import BedrockExtractor, _describe
 from hune.toolkit.publishers import Publishers
 from hune.toolkit.text import as_when, day_mentioned, links_in, plain, safe_url, without_links
@@ -397,10 +397,12 @@ def test_bedrock_refuses_an_incomplete_answer(pack, at, stop):
         extractor.extract(Segment(text="Ferry arrives", when=when), pack)
 
 
-def test_a_runaway_call_is_counted_and_gives_no_draft(pack, at):
+def test_a_runaway_call_is_counted_and_raises(pack, at):
     extractor = BedrockExtractor("m", client=converse(stop="max_tokens"))
     when = as_when(at("2026-01-09T00:00").date())
-    assert extractor.extract(Segment(text="Ferry arrives", when=when), pack) == []
+    with pytest.raises(Runaway) as stop:
+        extractor.extract(Segment(text="Ferry arrives", when=when), pack)
+    assert stop.value.ceiling == 4000
     assert extractor.usage["runaway"] == 1
     assert extractor.usage["output_tokens"] == 30  # the tokens were paid for
 
