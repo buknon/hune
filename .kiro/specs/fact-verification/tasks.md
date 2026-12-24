@@ -59,7 +59,8 @@
 - [ ] 3. The verification step
   - [ ] 3.1 Write `core/verify.py` as the pure function of `design.md`, steps 1 to 5
   - [ ] 3.2 Wire it in `Pipeline.facts(moment, evidence_at=None)` and `Pipeline.view`; read evidence
-    from the latest revision of each document, removed documents included
+    from every revision of each document known at the evidence time, removed documents included,
+    deduplicated as in `design.md`
   - [ ] 3.3 Add `Journal.collections(until)` and build `Context.collected_since` from it
   - Tests, all on the toy pack, in a new `tests/test_verify.py`:
     `test_evidence_from_another_publisher_confirms`,
@@ -68,9 +69,12 @@
     `test_without_a_finding_the_fact_is_pending_then_unverifiable`,
     `test_a_judge_that_fails_is_set_aside_and_the_run_goes_on`,
     `test_evidence_of_a_removed_document_still_counts`,
+    `test_evidence_of_an_older_revision_still_counts` (a statement trimmed from a later revision
+    still gives its evidence),
+    `test_a_statement_repeated_by_several_revisions_counts_once`,
     `test_a_doubt_never_changes_a_verdict`,
     `test_the_verdict_follows_the_evidence_time`
-  - _Requirements: R1.1, R1.3, R1.4, R2.1, R2.2, R3.1, R3.2, R5.2, R6, R9.4_
+  - _Requirements: R1.1, R1.3, R1.4, R2.1, R2.2, R2.5, R2.6, R3.1, R3.2, R5.2, R6, R9.4_
 
 - [ ] 4. Changes, command line and digest
   - [ ] 4.1 `reconcile.compare`: a changed verdict is an update; a changed doubt or deadline is not

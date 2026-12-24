@@ -112,10 +112,21 @@ For each fact:
 
 - `Pipeline.facts(moment, evidence_at=None)`: after `reconcile`, when `pack.judges()` is not empty,
   build the evidence and call `verify`. `evidence_at` defaults to `moment` (R3.2).
-- Evidence is built from the latest revision of each document known at `evidence_at`, **including
-  documents marked `removed`**: the store keeps the content of a document that left its source, and
-  an expired flight restriction is still evidence (R2.2). This differs on purpose from claims, which
-  ignore removed documents.
+- Evidence is built from **every revision** of each document known at `evidence_at`, not from the
+  latest one only, and **including documents marked `removed`**. Two cases need it. A document that
+  left its source keeps its stored content: an expired flight restriction is still evidence (R2.2).
+  A document that stays but loses text does not forget what it said: the FAA statements page is one
+  document whose `revision` is the hash of the whole text, so when the FAA trims an old statement,
+  the latest revision no longer holds it, `removed` is not set, and the contradiction of a flight
+  would vanish at a later `evidence_at` although it was collected (R2.6). The same holds for a
+  notice whose description is edited. This differs on purpose from claims, which read the latest
+  revision only and ignore removed documents (`Pipeline.facts`, ADR 0002). Evidence is a record of
+  what a publisher said, and what was said does not become false when it is edited out.
+- The evidence items of all revisions are deduplicated on `(source_id, item_id, kind, entity, start,
+  quote)`, keeping the earliest revision, so a statement present in ten revisions counts once. The
+  cost is one `evidence(raw)` call per revision of each document: a source that stores a full text
+  at each change grows linearly, and `shortcut: no cache of evidence, rebuilt per view; add one if a
+  view takes too long`.
 - `Pipeline.view(since, until)`: the facts before use the evidence known at `since`, the facts after
   the evidence known at `until`. A verdict that changed between the two is then a change.
 - `Context.collected_since(day)` reads the collection reports of `Journal` (*new* method
@@ -194,7 +205,8 @@ A doubt changes no verdict (R5.2). It marks the facts that the agent of step 5 w
   pack that declares nothing.
 - Starship: stored FAA documents under `examples/` (human step H2), a replay of Flight 16 with a
   flight restriction, and a scenario shaped like Flight 12: a success, then an FAA mishap statement
-  five days later, shown under "Corrections".
+  five days later, shown under "Corrections", and the same scenario with the statement trimmed from
+  the page in a later revision, which must give the same evidence.
 - Quality: `evaluation/injected.yaml`, a list of altered facts. The test asserts zero wrong
   `contradicted` and reports how many injected errors raise a doubt or a verdict.
 - No test calls a live source or a model.

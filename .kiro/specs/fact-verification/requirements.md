@@ -54,6 +54,10 @@ fact, so that "two observers saw it" and "the FAA confirms it" stay different st
    read its last stored content as evidence.
 3. THE SYSTEM SHALL read the FAA flight restrictions and the FAA statements page as evidence.
 4. THE SYSTEM SHALL collect the page of the city of Starbase, and read nothing from it yet.
+5. THE SYSTEM SHALL build evidence from every revision of a document known at the evidence time, not
+   from the latest revision only, and count an item that several revisions repeat once.
+6. WHEN a statement is trimmed from a page in a later revision, THE SYSTEM SHALL still give its
+   evidence at any evidence time on or after the revision that held it.
 
 ### R3. The verdict is computed from two dates
 
