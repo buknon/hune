@@ -35,11 +35,10 @@ When one test or move involves several vehicles (a wet dress rehearsal of a boos
 return one claim per vehicle. A plain past or present tense ("is performed", "is lifted") is
 status occurred; "planned" needs words such as "will", "NET" or "targeted for".
 
-Fill only the attributes named for the type, and leave every other one null: transport takes
-from_location and to_location, never location; cryo_test, wet_dress_rehearsal and static_fire take
-location and engines; mounted takes location; for all of these, take the place from <heading>
-when <text> does not name it; catch takes outcome; payload_deploy takes count; launch and deluge_test take none. Never use count
-for "third" or "second".
+A claim carries only the attributes of its type: transport and road_delay take from_location and
+to_location; cryo_test, wet_dress_rehearsal and static_fire take location and engines; mounted
+takes location; catch takes outcome; payload_deploy takes count; the other types take none. Take
+the place from <heading> when <text> does not name it. Leave every other attribute null.
 
 status is "planned" for anything announced for later. occurred_on is filled whenever <text> gives
 a date other than <date> (for a road delay, the day it starts); use <date> to find the year. quote is

@@ -46,7 +46,20 @@ STATUSES: dict[str, Literal["occurred", "planned", "cancelled"]] = {
     "cancelled": "cancelled",
 }
 OUTCOMES = {"success", "failure", "partial"}
+# A claim carries only the attributes of its type. Another attribute is dropped, not rejected: a
+# model that adds `count=3` to "the third cryo test" still reports a true cryo test.
+OWN = {
+    "transport": {"from_location", "to_location"},
+    "road_delay": {"from_location", "to_location"},
+    "cryo_test": {"location", "engines"},
+    "wet_dress_rehearsal": {"location", "engines"},
+    "static_fire": {"location", "engines"},
+    "mounted": {"location"},
+    "catch": {"outcome"},
+    "payload_deploy": {"count"},
+}
 COUNTED = {"engines": ENGINES, "count": re.compile(r"\b(\d+)\b")}
+KNOWN = {*PLACES, *COUNTED, "outcome"}
 # A date given by a text is close to the day the text was written.
 FARTHEST_DATE = timedelta(days=120)
 LATE_ENTRY = timedelta(days=5)
@@ -125,7 +138,7 @@ class StarshipPack:
             when = as_when(day)
         attributes: dict[str, Scalar] = {}
         for key, value in draft.attributes.items():
-            if value is None:
+            if value is None or (key in KNOWN and key not in OWN.get(draft.type, ())):
                 continue
             if key in PLACES and isinstance(value, str):
                 value = self.place(value)
