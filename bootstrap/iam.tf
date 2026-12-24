@@ -317,7 +317,7 @@ resource "aws_iam_role_policy" "deploy" {
         Resource = [
           local.role_arn,
           aws_iam_policy.boundary.arn,
-          aws_codebuild_project.deploy.arn,
+          "arn:aws:codebuild:${local.at}:project/${local.name}", # not the resource: the project needs this policy to exist first
           aws_codeconnections_connection.github.arn,
         ]
       },
