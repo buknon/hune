@@ -27,7 +27,12 @@ anything else, on GitHub (Settings, Branches, a rule for `main`):
 
 - require a pull request before merging, with at least one approval, and dismiss stale approvals;
 - no direct push to `main`, for anyone, administrators included ("Do not allow bypassing");
-- require the status checks of the repository, and a branch that is up to date;
+- do not require status checks or an up-to-date branch: the repository has no CI on pull requests, so
+  there is no check to require. `scripts/check.sh` runs in CodeBuild after the merge, and a failure stops
+  the build before the plan: `main` can be left red, but nothing is deployed
+  ([ADR 0009](../docs/adr/0009-deploy-with-codebuild-on-main.md), amendment). A read-only GitHub Actions
+  workflow that runs `scripts/check.sh` would be a check and not a deployer. It is an open option, not
+  decided;
 - forbid force pushes and deletion of `main`;
 - restrict who can approve to people who read Terraform and IAM changes (a change in `infra/` is a
   change of the account);
@@ -43,8 +48,8 @@ help against the listed people themselves.
 neither choice solves the problem:
 
 - keep the rule, with the pull request required, **no approval required**, and no bypass for
-  administrators. Direct pushes are impossible, the checks must pass, and each merge is a decision of
-  one person, with no second reader. The review of `bootstrap/iam.tf` by an independent worker
+  administrators. Direct pushes are impossible, the checks run after the merge, and each merge is a
+  decision of one person, with no second reader. The review of `bootstrap/iam.tf` by an independent worker
   (`.kiro/skills/review-terraform-pr`) is then the only second look, and it is not enforced by GitHub;
 - or require one approval and add a second person, who may be a trusted account you control.
 

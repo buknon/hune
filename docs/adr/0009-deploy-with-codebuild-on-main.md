@@ -1,8 +1,8 @@
 # ADR 0009: Deploy with CodeBuild on each push to main
 
-Status: accepted, 2026-12-23. Never deployed: the bootstrap and the stack are validated and tested
-with mocked providers, no more. Supersedes point 8 of [ADR 0008](0008-run-on-aws.md) and its "remote
-Terraform state" line.
+Status: accepted, 2026-12-23. Revised on 2026-12-24: the checks of point 6 are run after the merge,
+not before (see the amendment at the end). Supersedes point 8 of [ADR 0008](0008-run-on-aws.md) and its
+"remote Terraform state" line.
 
 ## Context
 
@@ -54,7 +54,8 @@ connection are explicitly denied, and the role is only allowed the `infra/` part
 A change to them is a second manual `apply` of `bootstrap/` by a person.
 
 **6. The protection of `main` is a condition of this decision**, not an option: direct pushes
-forbidden, a pull request, and the checks required, with a review by a code owner
+forbidden, a pull request, and the checks required (but see the amendment at the end: no check runs on
+a pull request), with a review by a code owner
 (`.github/CODEOWNERS`) when a second person can give it. It is set on GitHub, which no file of this
 repository can enforce; `bootstrap/README.md` lists it as step 0 and says what a single maintainer can
 and cannot do. The filter on GitHub ids (point 1) is a second barrier that holds if this one is lost.
@@ -98,3 +99,21 @@ It does not protect against the listed people.
 | An administrator role for CodeBuild | Simple, and it makes every merge a root-level change |
 | A DynamoDB table for the lock | `use_lockfile` locks in S3 itself, with one resource less |
 | A KMS key for the state | No secret in it. S3 encryption is enough |
+
+## Amendment (2026-12-24): the checks of point 6 run after the merge
+
+Point 6 asks for the checks to be required on `main`. The repository has no CI on pull requests: no
+workflow exists under `.github/`, and the CodeBuild webhook reacts to a push to `main` only
+(point 1). So GitHub has no status check to require, and "branch up to date" has nothing to compare
+with. Both are not applicable. The ruleset of `main` requires a pull request, forbids bypass, force
+push and deletion, and does not require a status check.
+
+`scripts/check.sh` runs in CodeBuild, after the merge, before the plan. A failed check stops the build
+before the plan, so nothing is deployed. `main` can be left red, and the review of the pull request is
+the only gate before the merge. The other parts of point 6 stand: a pull request, no bypass, no force
+push, and a review by a code owner when a second person can give it.
+
+Open, not decided: a GitHub Actions workflow with read-only rights (`contents: read`) and no secret,
+which runs `scripts/check.sh` on pull requests. It would be a check and not a deployer, so it does not
+go against the rejection of GitHub Actions in the table above. If it is added, the status check can be
+required and this amendment is replaced.
