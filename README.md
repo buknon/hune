@@ -58,6 +58,7 @@ Then follow the [Starship README](packages/hune-starship/README.md) to produce a
 7. [A run never stops on one bad input, and says what it skipped](docs/adr/0007-a-run-never-stops-on-one-bad-input.md)
 8. [Run on AWS with one function and one bucket](docs/adr/0008-run-on-aws.md)
 9. [Deploy with CodeBuild on each push to main](docs/adr/0009-deploy-with-codebuild-on-main.md)
+10. [Amazon Ergo-1.0 for the Bedrock pipeline](docs/adr/0010-ergo-for-the-bedrock-pipeline.md)
 
 ## State of the project
 

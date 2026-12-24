@@ -4,7 +4,8 @@ Status: accepted, 2026-12-23. Deployed on 2026-12-24 by the build of ADR 0009, a
 live sources the same day. Revised on 2026-12-23: point 8 and the remote state are superseded by
 [ADR 0009](0009-deploy-with-codebuild-on-main.md). Revised on 2026-12-24: the model (first amendment)
 and the profile (second amendment, which replaces point 5), and a second notification of the budget
-(point 6).
+(point 6). Revised on 2026-12-24 (later): the model of the Bedrock pipeline is now Amazon Ergo-1.0,
+see [ADR 0010](0010-ergo-for-the-bedrock-pipeline.md).
 
 ## Context
 
@@ -43,6 +44,7 @@ Claude Haiku 4.5, first amendment. The text below is kept as it was written.) Th
 profile about 10 % below the geographic ones
 ([Bedrock user guide](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html)).
 The role of the function can call this model through this profile, and nothing else.
+(Amended on 2026-12-24: the model is now Amazon Ergo-1.0, see [ADR 0010](0010-ergo-for-the-bedrock-pipeline.md).)
 
 **6. Spending has two limits.** The extractor stops after a number of calls per run and leaves the
 rest for the next run, and the digest says so. A monthly budget on the account sends a mail at 80 % of the actual spend, and a second one when the

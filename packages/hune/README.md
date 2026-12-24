@@ -106,17 +106,20 @@ A pack escapes what it copies from a source into a sentence, with `hune.toolkit.
 ```yaml
 extractor:
   use: hune.extractors.bedrock:BedrockExtractor
-  with: { model_id: us.anthropic.claude-haiku-4-5-20251001-v1:0, region: us-east-1, max_calls: 120 }
+  with: { model_id: us.amazon.ergo-1.0, region: us-east-1, max_tokens: 8192, max_calls: 120 }
 ```
 
 It needs the `aws` extra (`pip install "hune[aws]"`) and AWS credentials allowed to call
-`bedrock:InvokeModel` on this inference profile and on the model in the three regions it routes to: the exact policy is in `infra/main.tf`. Without
+`bedrock:InvokeModel` on this inference profile and on the model in the four regions it routes to: the exact policy is in `infra/main.tf`. Without
 `region`, the AWS SDK reads `AWS_REGION` or the profile.
 
 - `max_calls` is a ceiling per run. Beyond it, the remaining text waits for the next run.
-- `effort` (`low`, `medium`, `high`) sets how much the model thinks before it answers. Recent Claude
-  models think by default, and that thinking is billed and counts in `max_tokens`. Lower it once
-  `hune eval` shows that the score holds.
+- `max_tokens` counts the thinking of the model. Ergo-1.0 needs 8192 at least. A call that still
+  stops on it is counted in `usage["runaway"]`, gets no draft, and is kept empty: it is not paid for
+  again until the model, the prompt or the schema changes (ADR 0010).
+- `effort` (`low`, `medium`, `high`) sets how much the model thinks before it answers, on the models
+  that take it (recent Claude models do, and think by default). Ergo accepts it and it changes
+  nothing: leave it unset.
 - The first call can take about 90 seconds while Bedrock compiles the schema.
 
 This extractor was first run against Bedrock on 2026-12-24, through the US inference profile. Its

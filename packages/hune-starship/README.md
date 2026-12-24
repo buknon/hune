@@ -103,6 +103,17 @@ attributes and are shown only where they differ from the strict ones.
 | Claude Haiku 4.5, US profile | v3, second run on 2026-12-24 | `golden` | 63 % | 69 % | same |
 | Claude Haiku 4.5, US profile | v4 (review fixes) | `golden_unseen` | 75 % | 90 % | same |
 | Claude Haiku 4.5, US profile | v4 | `golden` | 79 % | 81 % | same |
+| Amazon Ergo-1.0, US profile (`pipelines/live-bedrock.yaml`) | v4, run 1 on 2026-12-24 | `golden_unseen` | 89 % | 80 % | same |
+| Amazon Ergo-1.0, US profile | v4, run 2 on 2026-12-24 | `golden_unseen` | 94 % | 80 % | same |
+| Amazon Ergo-1.0, US profile | v4, run 1 on 2026-12-24 | `golden` | 94 % | 91 % | same |
+| Amazon Ergo-1.0, US profile | v4, run 3 on 2026-12-24 (code of ADR 0010) | `golden_unseen` | 100 % | 90 % | same |
+| Amazon Ergo-1.0, US profile | v4, run 3 on 2026-12-24 (code of ADR 0010) | `golden` | 97 % | 88 % | same |
+
+Ergo-1.0 gives fewer wrong drafts than Haiku 4.5 on both files, with the same recall within noise, at a
+similar cost per call and about 2 s a call (details and what is not verified: [ADR
+0010](../../docs/adr/0010-ergo-for-the-bedrock-pipeline.md)). The rules still lead on `golden`, the
+file they were written on. The Ergo run 2 of `golden` aborted on a call that hit `max_tokens`, which
+the extractor now sets aside.
 
 Read the table with these limits:
 

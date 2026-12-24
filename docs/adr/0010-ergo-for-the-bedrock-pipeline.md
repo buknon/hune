@@ -1,0 +1,104 @@
+# ADR 0010: Amazon Ergo-1.0 for the Bedrock pipeline, instead of Claude Haiku 4.5
+
+Status: proposed, 2026-12-24. The owner accepts it by merging. It changes the model of
+`pipelines/live-bedrock.yaml` only. The deployed pipeline stays `pipelines/live.yaml` (rules, no
+model). It supersedes the model of [ADR 0008](0008-run-on-aws.md), decision 5 and its amendments.
+
+## Context
+
+ADR 0008 chose Claude Haiku 4.5 through a US inference profile. On 2026-12-24 the extractor was
+measured again with Amazon Ergo-1.0 (`us.amazon.ergo-1.0`), a model AWS released on 2026-12-01
+([model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html)).
+Same prompt (v4), same schema, same code, same evaluation (`hune eval`, strict and superset
+readings, which were equal in every run). The `BedrockExtractor` worked on Ergo unchanged.
+
+Scores (precision / recall, in %). A run changes by about 2 facts, so a few points are noise.
+
+| Extractor | `golden_unseen` (20 facts) | `golden` (32 facts) |
+|---|---|---|
+| Haiku 4.5, v4, README | 75 / 90 | 79 / 81 |
+| Haiku 4.5, v4, rerun on 2026-12-24 | 74 / 85 | 79 / 81 |
+| Ergo-1.0, run 1 | 89 / 80 | 94 / 91 |
+| Ergo-1.0, run 2 | 94 / 80 | aborted, see below |
+| Ergo-1.0, run 3, on the code of this branch | 100 / 90 | 97 / 88 |
+
+Across its runs Ergo returns 1 to 2 wrong drafts per file where Haiku returns 6 to 7. Recall is equal
+within noise. The rules keep 100 / 97 on `golden`, the file they were written on, and 91 / 50 on
+`golden_unseen`.
+
+Cost and time, from the `usage` field of each call and the prices of the model card (Ergo US 1.10
+input, 3.30 output, per million tokens; cache write 1.375, cache read 0.033):
+
+- A call costs about 0.003 USD with a cold cache and 0.001 to 0.002 USD with a warm one. Haiku cost
+  about 0.0023 USD per call in the same measurement. Ergo outputs about 5 to 8 times more tokens
+  (median about 250 against 80, reasoning included), at a lower price per token. A run of the cap,
+  120 calls, costs about 0.13 to 0.36 USD with Ergo.
+- A call takes about 2 s (Haiku about 0.9 s). 120 sequential calls take about 4 minutes, well inside
+  the 15 minutes of the function.
+- Two calls out of 133 in the first measurement ran away: the model reasoned until `max_tokens`.
+  One ended at 6,001 tokens, the other was cut at 8,192 (`stopReason=max_tokens`) and aborted the
+  evaluation, because the extractor raised `RuntimeError`. In the pipeline the same error would put
+  that segment aside and try it again at every run, at each time with the same chance of the same
+  loop. The third run had none (largest answer 2,507 tokens, of 103 calls).
+
+## Decision
+
+1. **The Bedrock pipeline calls `us.amazon.ergo-1.0`.** `pipelines/live-bedrock.yaml` carries the
+   model, and `var.model` in `infra/variables.tf` defaults to `amazon.ergo-1.0`, so the role of the
+   function can call it. `effort` stays unset: Ergo accepts it and it changes nothing.
+2. **`max_tokens` is 8192.** The model card gives it as the minimum, because reasoning counts in the
+   output. The measured median is 250 tokens and the longest completed answer was 6,001, so 8,192
+   leaves room for the long ones. A higher ceiling only makes a runaway cost more (8,192 tokens is
+   about 0.03 USD and 20 s).
+3. **A runaway call is not an error.** When the model stops on `max_tokens`, the extractor counts it
+   in `usage["runaway"]`, logs it, and returns no draft. The empty extraction is kept under the usual
+   key (ADR 0002: model, prompt, schema and segment), so the next run does not pay for that segment
+   again, and a new model, prompt or schema asks again. It follows ADR 0007: one bad input stops
+   neither a run nor an evaluation. Other incomplete answers (`content_filtered`,
+   `malformed_model_output`) still raise, and the segment is set aside and tried again.
+4. **The function may call Ergo in the four regions of its profile.** The profile routes to us-east-1,
+   us-east-2, us-west-1 and us-west-2, all allowed by the region-deny SCP (ADR 0008, second
+   amendment). `infra/main.tf` builds the model ARNs from a new variable `model_regions`, checked by a
+   validation: only those four regions, and the region of the call among them.
+5. **The deployed pipeline does not change.** `pipelines/live.yaml` stays the default of
+   `HUNE_PIPELINE`. Switching it to a model is a separate decision of the owner.
+
+## Consequences
+
+- Merging applies `infra/` through CodeBuild (ADR 0009). The only change in the account is the inline
+  policy of the function role: the profile and the model ARNs name Ergo instead of Haiku, and the
+  model is also allowed in us-west-1. No new resource, and the function still runs the rules pipeline.
+- The permissions boundary of `bootstrap/iam.tf` already allows it: `inference-profile/us.*` in the
+  region of the stack, and `foundation-model/*` in any region. No change of `bootstrap/` is needed.
+- A run with a runaway call is not marked partial: the count shows only in the `extractor` part of the
+  summary and in the log. A segment that always runs away is silent until the model or the prompt
+  changes.
+- Ergo is a month old. The card promises 45 days' notice before an end of life.
+- Prompt v4 was tuned on Haiku's errors. Ergo ran it as is, so a prompt written for Ergo may do
+  better or worse.
+- ADR 0008, decision 5, its amendments and the READMEs name Haiku as the model of the Bedrock
+  pipeline. They are updated or point here.
+
+## Not verified
+
+- The price of Haiku 4.5 on an AWS page. The comparison uses 1.10 / 5.50 USD, a third-party figure.
+- The AWS bill. Costs are computed from the `usage` of each call.
+- The cache across days. The third run read its fixed prompt from the cache at once, so Ergo's
+  implicit cache is not tied to one run, but a daily run's cost is not measured. The cold figure is
+  the safe one.
+- The extractor inside the Lambda function and through the schedule. Only `hune eval` was run, from a
+  laptop.
+- The new runaway path against a real runaway. It is covered by unit tests with a stubbed answer, and
+  none of the 103 calls of the third run reached `max_tokens`.
+- Noise: one to three runs per file, 20 and 32 facts.
+
+## Alternatives considered
+
+- **Stay on Haiku 4.5.** Works, but returns about five more wrong drafts per file, at a similar cost.
+- **Raise `max_tokens` only.** A runaway would still fail its segment, and the evaluation would still
+  abort on one. It also costs more per runaway.
+- **Retry a runaway call once.** A model that loops on an input is likely to loop again, and the run
+  pays twice.
+- **Mark the run partial on a runaway.** It would exit with code 2 at every run for a segment that
+  cannot be extracted, with nothing for anyone to do. Left out until it is seen in practice.
+- **The global Ergo profile.** Refused by the region-deny SCP, like Haiku's (ADR 0008).
