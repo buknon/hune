@@ -175,6 +175,10 @@ def test_schema_respects_bedrock_limits(pack):
         if not isinstance(node, dict):
             return
         assert not node.keys() & {"minimum", "maximum", "multipleOf", "minLength", "maxLength"}
+        # Bedrock rejects an enum next to a type list ("Enum value ... does not match declared
+        # type"): a nullable enum is written as anyOf [{type, enum}, {type: null}].
+        assert not (isinstance(node.get("type"), list) and "enum" in node)
+        assert not node.keys() & {"$ref", "$defs", "pattern", "format", "const"}
         if node.get("type") == "object":
             assert node["additionalProperties"] is False
             optional += len(node["properties"].keys() - set(node["required"]))
@@ -283,4 +287,6 @@ def test_an_assignment_repeated_months_later_is_the_same_decision(pack):
 
 def test_the_model_may_report_a_partial_success(pack):
     outcome = pack.schema["properties"]["claims"]["items"]["properties"]["outcome"]
-    assert set(outcome["enum"]) == {"success", "failure", "partial", None}
+    [strings] = [b for b in outcome["anyOf"] if b["type"] == "string"]
+    assert set(strings["enum"]) == {"success", "failure", "partial"}
+    assert {"type": "null"} in outcome["anyOf"]
