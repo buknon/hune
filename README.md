@@ -50,6 +50,7 @@ Then follow the [Starship README](packages/hune-starship/README.md) to produce a
 6. [Weigh sources by their track record, keep individuals private](docs/adr/0006-track-record-of-sources.md) (planned)
 7. [A run never stops on one bad input, and says what it skipped](docs/adr/0007-a-run-never-stops-on-one-bad-input.md)
 8. [Run on AWS with one function and one bucket](docs/adr/0008-run-on-aws.md)
+9. [Deploy with CodeBuild on each push to main](docs/adr/0009-deploy-with-codebuild-on-main.md)
 
 ## State of the project
 

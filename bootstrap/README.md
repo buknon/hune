@@ -76,6 +76,10 @@ github_actor_ids = ["<id>"]
 # budget_usd     = 5 # monthly budget of the whole account, optional
 ```
 
+This repository tracks `bootstrap/backend.tf`, identical to `backend.tf.example`: it names no bucket and
+no account, and it points to the state bucket that step 3 creates. On a new account, that bucket does not
+exist yet, so set the file aside until step 5: `mv backend.tf backend.tf.off`.
+
 ```bash
 cd bootstrap
 export AWS_PROFILE=<your administrator profile>
@@ -105,15 +109,15 @@ again. It carries on where it stopped.
 ## Step 4: have the rights checked by the IAM simulator, before any deployment
 
 Terraform tests read the policy; they do not evaluate it. Before the first push to `main`, a person
-who can read IAM runs the policy through the simulator. These calls only read and simulate: they
-change nothing.
+who can read IAM runs the policy of the role through the simulator. These calls only read and simulate:
+they change nothing. They use `simulate-principal-policy` on the role created in step 3, because
+`simulate-custom-policy` refuses a policy longer than 2000 characters.
 
 ```bash
-terraform output -raw deploy_policy > /tmp/deploy-policy.json
 BOUNDARY=$(terraform output -raw boundary)
 BUCKET=$(terraform output -raw state_bucket)
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
-sim() { aws iam simulate-custom-policy --policy-input-list file:///tmp/deploy-policy.json \
+sim() { aws iam simulate-principal-policy --policy-source-arn "arn:aws:iam::$ACCOUNT:role/hune-deploy" \
   --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output text "$@"; }
 
 # Allowed: a role of the stack, with the boundary
@@ -146,7 +150,7 @@ sim --action-names iam:PassRole --resource-arns "arn:aws:iam::$ACCOUNT:role/hune
 ```
 
 Read each decision: `allowed` where the comment says allowed, `implicitDeny` or `explicitDeny`
-where it says refused. Delete `/tmp/deploy-policy.json` afterwards. What the simulator cannot say:
+where it says refused. What the simulator cannot say:
 whether IAM fills `iam:PermissionsBoundary` at run time for `UpdateAssumeRolePolicy` and `DeleteRole`
 (it uses the value you give it). If a build fails with `AccessDenied` on one of these actions, remove
 its boundary condition in `iam.tf`, apply this folder again, and note it in the ADR.
@@ -164,13 +168,14 @@ before writing one.
 The state is on your disk. It holds the contact and the e-mail address, so it must not stay there.
 
 ```bash
-cp backend.tf.example backend.tf     # set `region` in it to the region of this folder (default us-east-1)
+cp backend.tf.example backend.tf     # or `mv backend.tf.off backend.tf`; set `region` to the region of this folder (default us-east-1)
 terraform init -migrate-state -backend-config="bucket=$(terraform output -raw state_bucket)"
 ```
 
 Answer "yes" to the copy. Check that `terraform plan` shows no change, then delete the local
-`terraform.tfstate` and `terraform.tfstate.backup`. Commit `backend.tf` in a pull request: it holds no
-account value. The state of `infra/` will sit in the same bucket, under `infra/`, and CodeBuild may
+`terraform.tfstate` and `terraform.tfstate.backup`. `backend.tf` holds no account value. It is already committed
+here; commit it in a pull request if you changed `region` or started from a new copy. (The header of
+`backend.tf` and `backend.tf.example` calls this step "step 4": it is this step, 5.) The state of `infra/` will sit in the same bucket, under `infra/`, and CodeBuild may
 only touch that part.
 
 ## Step 6: the first deployment
@@ -224,7 +229,7 @@ Denied whatever is allowed above:
 
 The boundary `hune-boundary` caps the roles of the stack: log writing on `/aws/lambda/hune-*`,
 `s3:GetObject` and `s3:PutObject` on `hune-<subject>-*` buckets, `s3:ListBucket`, `sns:Publish` on
-`hune-<subject>*`, `bedrock:InvokeModel` on inference profiles of the account and on foundation models,
+`hune-<subject>*`, `bedrock:InvokeModel` on the US inference profiles of the account (`us.*`) and on foundation models,
 `lambda:InvokeFunction`, and `sqs:SendMessage`. No delete, no IAM, no wildcard action.
 
 ## Limits
