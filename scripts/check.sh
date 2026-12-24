@@ -14,6 +14,9 @@ uv export --quiet --no-emit-workspace --no-hashes -o /tmp/hune-requirements.txt
 uv run --no-sync pip-audit --disable-pip --no-deps -r /tmp/hune-requirements.txt
 
 if command -v terraform >/dev/null; then
+  # CodeBuild hands TF_VAR_* to the deployment (bootstrap/build.tf). `terraform test` would read them
+  # as variables and see the real settings instead of its own, so they stay out of the checks.
+  for name in $(compgen -e | grep '^TF_VAR_' || true); do unset "$name"; done
   for folder in bootstrap infra; do
     terraform -chdir=$folder fmt -check -recursive
     terraform -chdir=$folder init -backend=false -input=false >/dev/null
