@@ -1,39 +1,139 @@
 # Tasks: verify facts live, then again after the fact
 
-> **Status: draft, to be validated by a maintainer.** Do not start before requirements and design are
-> approved. Prerequisite from ADR 0005: the first run on the live APIs and the score of the Bedrock
-> extractor.
+> **Status: draft of 2026-12-24.** Decisions D1 to D8 of `requirements.md` were validated by the
+> maintainer on that day. Start when the maintainer says so in the pull request that carries it.
 
-- [ ] 1. Contracts and ports in `packages/hune`
-  - [ ] 1.1 Add `Verdict` and `Verification` to `core/contracts.py`, with tests
-  - [ ] 1.2 Add the `Judge` protocol and the pack hooks for judges and rules to `core/ports.py`
-  - [ ] 1.3 Add the verification step (facts at T1, evidence at T2) to `core/pipeline.py`
-  - [ ] 1.4 Test the mechanism with a judge and a rule in `tests/toy_pack.py`
-  - _Requirements: R1, R3, R4.1, R6_
+## How to work through this list
 
-- [ ] 2. Evidence connectors in `packages/hune-starship`
-  - [ ] 2.1 Read the FAA flight restrictions and statements connectors as evidence, with saved responses
-  - [ ] 2.2 Add a connector for the city of Starbase, if a stable public source exists
-  - [ ] 2.3 Add a connector for SpaceX, if a stable public source exists
-  - [ ] 2.4 Add the evidence sources to `pipelines/live.yaml`, with polite `min_interval_seconds`
-  - _Requirements: R2, R9.2_
+- The whole lot is one pull request, on the branch `feature/fact-verification`. It is opened as a
+  draft with this spec alone, and the code is added to it.
+- One numbered task is one commit on that branch, in order. Do not start a task before the previous
+  one is committed with its tests passing.
+- Each task is done when its listed tests exist and pass, and `scripts/check.sh` passes.
+- The pull request is merged once, when task 9 is done. A merge to `main` is a deployment (ADR 0009):
+  `main` must never hold half of this lot.
+- Until task 6, the Starship pack declares no judge. `examples/december-2026/digest.md` must stay
+  byte for byte the same through tasks 1 to 5, and `test_example_end_to_end` is the guard. It keeps
+  each commit readable on its own.
+- Keep the description of the pull request up to date: the tasks done, and what could not be checked.
+  Mark it ready for review after task 9, and not before.
+- If a task needs a decision that this spec does not give, stop and ask. Do not choose.
+- Nothing here touches `bootstrap/` or `infra/`. If you think a task needs it, stop and ask.
 
-- [ ] 3. Verdict live, with rules
-  - [ ] 3.1 Rules: continuity of places, order of events, missed dates
-  - [ ] 3.2 Judges: flight and catch, announced date, move, ground test
-  - [ ] 3.3 Render a verdict only when it changes how a fact reads
-  - [ ] 3.4 Error-injection set (wrong vehicle, shifted date, impossible place), count wrong `contradicted` apart
-  - _Requirements: R1, R4, R5, R7.3, R8_
+## Before the first task: steps for a person
 
-- [ ] 4. Verdict after the fact
-  - [ ] 4.1 Recompute when evidence arrives or a deadline passes
-  - [ ] 4.2 Show a changed verdict in the next digest as a change
-  - [ ] 4.3 Replay a past flight by choosing the two times
+- [x] H1. Validate decisions D1 to D8 in `requirements.md`. Done on 2026-12-24.
+- [ ] H2. Copy real FAA documents from the data bucket to
+  `packages/hune-starship/examples/evidence/`: at least three stored `faa-tfr` raw items, one of
+  them naming Brownsville, and one stored revision of `faa-statements` that holds a statement about
+  a Starship flight. The agent has no access to AWS and must not fetch these pages itself. If the
+  bucket holds no such statement yet, say so: task 5 then uses the Flight 12 statement of
+  27 May 2026, copied by hand from the FAA page with its date.
+- [ ] H3. Recommended: have the checks run on pull requests. CodeBuild runs on a push to `main` only
+  (ADR 0009), so until then `scripts/check.sh` run by the author is the only verdict on this branch
+  before the merge.
+
+## Tasks
+
+- [ ] 1. Record the decisions in ADR 0005
+  - [ ] 1.1 Add `Revised on <date>` to the status line of `docs/adr/0005-...md`, and a section
+    "Revision" that states D1 to D8 in the ADR's own style (see the `writing-adr` steering file)
+  - [ ] 1.2 In that section, say that the table row "ground test: SpaceX" and point 6 cannot both
+    hold, and that ground tests and catches get no judge for now (D8)
+  - Done when: the ADR and `requirements.md` agree, and no code has changed
+  - _Requirements: all, through the decisions_
+
+- [ ] 2. Contracts and ports in `packages/hune`
+  - [ ] 2.1 Add `Verdict`, `Evidence` and `Verification` to `core/contracts.py`, and
+    `verification: Verification | None = None` to `Fact`
+  - [ ] 2.2 Add `Finding`, `Context` and the `Judge` protocol to `core/ports.py`, and `evidence`,
+    `judges` and `doubts` to `DomainPack`
+  - [ ] 2.3 Implement the three methods with empty results in `StarshipPack`, and with one evidence
+    reader, one judge and one doubt rule in `tests/toy_pack.py`: a harbour office notice confirms
+    that a boat arrived
+  - [ ] 2.4 Set both packages to version 0.7.0, and the dependency of `hune-starship` to
+    `hune>=0.7,<0.8`
+  - Tests: `test_a_fact_has_no_verdict_by_default`, and every existing test unchanged
+  - _Requirements: R1.2, R1.5, R4.1, R9.1, R9.2_
+
+- [ ] 3. The verification step
+  - [ ] 3.1 Write `core/verify.py` as the pure function of `design.md`, steps 1 to 5
+  - [ ] 3.2 Wire it in `Pipeline.facts(moment, evidence_at=None)` and `Pipeline.view`; read evidence
+    from the latest revision of each document, removed documents included
+  - [ ] 3.3 Add `Journal.collections(until)` and build `Context.collected_since` from it
+  - Tests, all on the toy pack, in a new `tests/test_verify.py`:
+    `test_evidence_from_another_publisher_confirms`,
+    `test_a_publisher_of_the_fact_cannot_confirm_it`,
+    `test_a_finding_on_unknown_evidence_is_rejected`,
+    `test_without_a_finding_the_fact_is_pending_then_unverifiable`,
+    `test_a_judge_that_fails_is_set_aside_and_the_run_goes_on`,
+    `test_evidence_of_a_removed_document_still_counts`,
+    `test_a_doubt_never_changes_a_verdict`,
+    `test_the_verdict_follows_the_evidence_time`
+  - _Requirements: R1.1, R1.3, R1.4, R2.1, R2.2, R3.1, R3.2, R5.2, R6, R9.4_
+
+- [ ] 4. Changes, command line and digest
+  - [ ] 4.1 `reconcile.compare`: a changed verdict is an update; a changed doubt or deadline is not
+  - [ ] 4.2 `--evidence-until` on `facts`, `digest` and `run`; a digest asked with it is not archived
+  - [ ] 4.3 `renderers/markdown.py`: the strings of the "Digest" table in `design.md`, and the two
+    counters in `FactView`
+  - Tests: `test_a_new_confirmation_shows_on_the_line`,
+    `test_a_contradiction_is_a_correction_however_old_the_fact`,
+    `test_pending_and_unverifiable_are_not_printed`,
+    `test_the_foot_counts_pending_and_doubtful_facts`,
+    `test_a_past_event_is_replayed_with_two_times` (command line)
+  - _Requirements: R3.3, R7_
+
+- [ ] 5. Starship evidence readers
+  - [ ] 5.1 Write `hune_starship/evidence.py`: flight restrictions and FAA mishap statements, as in
+    `design.md`. A document that cannot be read gives no evidence, and never a guess
+  - [ ] 5.2 Add the source `starbase-city` to `pipelines/live.yaml` and `live-bedrock.yaml`, with
+    `min_interval_seconds: 5`. The two files must still differ by their extractor only
+  - Tests, on the documents of H2: `test_a_restriction_gives_its_days_and_its_site`,
+    `test_a_restriction_without_readable_days_gives_nothing`,
+    `test_a_statement_names_its_flight_and_its_date`,
+    `test_a_page_without_starship_gives_nothing`
+  - Done when: `StarshipPack.evidence` returns evidence, `judges()` is still empty, and the example
+    digest is unchanged
+  - _Requirements: R2.3, R2.4, R9.3_
+
+- [ ] 6. Starship judges and doubt rules
+  - [ ] 6.1 Write `hune_starship/judges.py`: the three judges and the two doubt rules of `design.md`
+  - [ ] 6.2 Return them from `StarshipPack.judges()` and `StarshipPack.doubts()`
+  - Tests: `test_a_success_is_contradicted_by_a_mishap_statement`,
+    `test_a_failure_is_confirmed_by_a_mishap_statement`,
+    `test_a_success_without_statement_ends_unverifiable`,
+    `test_a_restriction_confirms_the_announced_day`,
+    `test_a_liftoff_on_another_day_contradicts_the_announced_day`,
+    `test_a_missed_day_needs_a_complete_collection`,
+    `test_a_move_is_confirmed_by_another_publisher_at_the_destination`,
+    `test_a_move_seen_by_its_own_publishers_only_stays_pending`,
+    `test_a_break_in_continuity_is_a_doubt_not_a_contradiction`
+  - This task changes the digest: regenerate `examples/december-2026/digest.md`, and list in the
+    description of the pull request each line that changed, with the reason
+  - _Requirements: R4, R5_
+
+- [ ] 7. Replay, live then after the fact
+  - [ ] 7.1 Add evidence files to `examples/december-2026/` so that Flight 16 has a flight
+    restriction, and extend `pipelines/example.yaml`
+  - [ ] 7.2 Add `examples/after-the-fact/`: a flight reported as a success, then an FAA mishap
+    statement five days later, with the two expected digests
+  - Tests: `test_example_end_to_end` with the new digest, and
+    `test_a_flight_is_requalified_by_the_faa_after_the_fact`: the first digest shows the success, the
+    second shows it under "Corrections" as `Contredit par`
   - _Requirements: R3, R7_
 
-- [ ] 5. Documents
-  - [ ] 5.1 Update `docs/glossary.md` (verdict and evidence are "Planned" today) and ADR 0005's status line
-  - [ ] 5.2 Update the READMEs of both packages
-  - _Requirements: R9.1_
+- [ ] 8. Measure with injected errors
+  - [ ] 8.1 Write `evaluation/injected.yaml`: at least 15 facts of the example, each altered once
+    (wrong vehicle, date shifted by 2 to 10 days, impossible place), with the kind of alteration
+  - [ ] 8.2 A test that asserts zero wrong `contradicted`, on the altered and the unaltered facts, and
+    prints how many alterations raise a doubt or a verdict
+  - [ ] 8.3 Write the measured numbers in `packages/hune-starship/README.md`, with their date
+  - _Requirements: R8_
 
-- [ ] 6. Run `scripts/check.sh` and fix everything it reports
+- [ ] 9. Documents
+  - [ ] 9.1 `docs/glossary.md`: verdict and evidence are no longer "Planned"; add judge and doubt
+  - [ ] 9.2 READMEs of both packages: the verdict, `--evidence-until`, the new source
+  - [ ] 9.3 ADR 0005: status line, with what is implemented and what is not (the agent)
+  - [ ] 9.4 `docs/kiro-workflow.md`: this spec is done; the next one is the agent
+  - _Requirements: R9.1_
