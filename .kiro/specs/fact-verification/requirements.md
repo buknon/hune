@@ -42,9 +42,10 @@ fact, so that "two observers saw it" and "the FAA confirms it" stay different st
 3. THE SYSTEM SHALL keep the verdict independent of the reliability: computing one never changes
    the other.
 4. WHEN a verdict is `pending`, THE SYSTEM SHALL carry the day after which it becomes
-   `unverifiable`.
-5. WHEN a pack declares no judge, THE SYSTEM SHALL produce the same facts and the same digest as
-   before this spec.
+   `unverifiable`. It SHALL become `unverifiable` only after a complete collection since that day.
+5. WHEN a pack declares no judge, or does not define the methods of verification at all, THE SYSTEM
+   SHALL produce the same facts, the same digest and the same JSON of facts as before this spec: the
+   field `verification` is left out of a dump when it is empty.
 
 ### R2. Evidence is read from what is already collected
 
@@ -69,7 +70,9 @@ fact, so that "two observers saw it" and "the FAA confirms it" stay different st
 
 ### R4. Each type of claim has its own judge
 
-1. THE SYSTEM SHALL let a pack declare one judge per claim type, with its deadline.
+1. THE SYSTEM SHALL let a pack declare one judge per claim type. The judge gives a deadline for each
+   fact it is given, so that one type can have several deadlines (a launch that took place, a launch
+   announced for a day).
 2. WHEN the only publisher that could confirm a fact is already a publisher of that fact, THE
    SYSTEM SHALL NOT give `confirmed`.
 3. THE SYSTEM SHALL implement, for Starship, the judges of the table in `design.md`: flight result,
@@ -91,7 +94,10 @@ fact, so that "two observers saw it" and "the FAA confirms it" stay different st
 2. THE SYSTEM SHALL reject a finding whose evidence is not among the evidence it was given.
 3. THE SYSTEM SHALL reject a `confirmed` finding whose evidence comes from a publisher of the fact.
 4. WHEN a judge fails, THE SYSTEM SHALL set the fact aside as `Quarantined`, leave it without a
-   verdict, and go on (ADR 0007).
+   verdict, keep it in the facts, and go on (ADR 0007).
+5. WHEN a doubt rule fails, THE SYSTEM SHALL set it aside as `Quarantined`, keep the verdict and the
+   other doubts of the fact, and go on.
+6. WHEN a finding is rejected, THE SYSTEM SHALL count it apart from the rejected extractions.
 
 ### R7. A verdict can always be revised, and a revision is shown
 
@@ -138,6 +144,24 @@ ADR 0005.
 | D6 | How does a verdict read in French? | `confirmé par <publishers>` next to the reliability label; `Contredit par <publishers>` under "Corrections"; nothing for the two others | R7. The exact strings are in `design.md` |
 | D7 | Does the absence of an FAA statement confirm a success? | No. A success with no statement ends `unverifiable` | Silence is not evidence (ADR 0005, point 4) |
 | D8 | Who judges a ground test or a catch? | Nobody, in this spec. They get no verdict | The ADR names SpaceX. But SpaceX reaches Hune as a publisher of the fact, which the reliability `officiel` already says, and point 6 of the ADR forbids a publisher of a fact to confirm it. The two points of the ADR cannot both hold: task 1 writes this in the ADR |
+
+## Decisions to record in an ADR
+
+D8 amends ADR 0005, and the amendment is its own job. D1 to D3 and the choices below have no ADR yet,
+and `conventions.md` asks for one decision, one ADR. To write, in the ADR revision of task 1 or in a
+new ADR that supersedes the two table rows of ADR 0005 (the owner chooses, see the pull request):
+
+- D1: a verdict is computed with each view, never stored. Archives written with verdicts cannot be
+  read by 0.6 (`extra="forbid"`): a rollback reads them as Markdown only.
+- D2: `verification` is a field of `Fact`, left out of the JSON when empty.
+- D3: a judge per claim type, deadline per fact, and doubt rules that never give a verdict. A judge
+  is returned by the pack, never named in a pipeline file: it is not a fourth extension point of ADR
+  0001, and nobody may add a `judge:` key. The trigger is ADR 0005, not a second subject.
+- The three methods of verification are optional, so a pack of 0.6 keeps working.
+- Evidence is read from every revision and from removed documents, which extends ADR 0002 ("only
+  the latest version counts") for evidence and not for claims.
+- Two additions to ADR 0005: a flight restriction of the Starbase confirms a planned day (table row
+  3 names the actual date), and a move needs a publisher that did not report it.
 
 ## Not verified
 

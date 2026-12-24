@@ -46,35 +46,50 @@
 - [ ] 2. Contracts and ports in `packages/hune`
   - [ ] 2.1 Add `Verdict`, `Evidence` and `Verification` to `core/contracts.py`, and
     `verification: Verification | None = None` to `Fact`
-  - [ ] 2.2 Add `Finding`, `Context` and the `Judge` protocol to `core/ports.py`, and `evidence`,
-    `judges` and `doubts` to `DomainPack`
-  - [ ] 2.3 Implement the three methods with empty results in `StarshipPack`, and with one evidence
-    reader, one judge and one doubt rule in `tests/toy_pack.py`: a harbour office notice confirms
-    that a boat arrived
-  - [ ] 2.4 Set both packages to version 0.7.0, and the dependency of `hune-starship` to
-    `hune>=0.7,<0.8`
-  - Tests: `test_a_fact_has_no_verdict_by_default`, and every existing test unchanged
+  - [ ] 2.2 Add `Finding`, `Context`, the `Judge` protocol (with `deadline(fact)`) and the `Verifying`
+    protocol (`evidence`, `judges`, `doubts`) to `core/ports.py`. `DomainPack` does not change.
+    Add `verification_of(pack)` to `core/verify.py`: it reads each method with `getattr` and gives
+    an empty one for a missing method. Leave `verification` out of the JSON dump of a fact when
+    it is `None`, and write in the pull request who reads the JSON archives (`journal.py`, `cli.py`,
+    `aws.py`, `evaluation.py`)
+  - [ ] 2.3 Define nothing in `StarshipPack` yet: it relies on the empty defaults. In
+    `tests/toy_pack.py`, implement one evidence reader, one judge and one doubt rule (a harbour office
+    notice confirms that a boat arrived), and add a second toy pack without the three methods (the
+    0.6 shape)
+  - [ ] 2.4 Set both packages and the root `pyproject.toml` (line 4) to version 0.7.0, and the
+    dependency of `hune-starship` to `hune>=0.7,<0.8`
+  - Tests: `test_a_fact_has_no_verdict_by_default`,
+    `test_a_pack_without_the_three_methods_gives_the_same_facts_and_digest` (the second toy pack),
+    `test_the_json_of_a_fact_without_verdict_is_unchanged` (R1.5: no `verification` key),
+    and every existing test unchanged
   - _Requirements: R1.2, R1.5, R4.1, R9.1, R9.2_
 
 - [ ] 3. The verification step
-  - [ ] 3.1 Write `core/verify.py` as the pure function of `design.md`, steps 1 to 5
+  - [ ] 3.1 Write `core/verify.py` as the pure function of `design.md`, steps 1 to 6
   - [ ] 3.2 Wire it in `Pipeline.facts(moment, evidence_at=None)` and `Pipeline.view`; read evidence
     from every revision of each document known at the evidence time, removed documents included,
     deduplicated as in `design.md`
   - [ ] 3.3 Add `Journal.collections(until)` and build `Context.collected_since` from it
+  - [ ] 3.4 Add `Pipeline.rejected_findings`, counted for the `until` facts only, and a line in the
+    run report
   - Tests, all on the toy pack, in a new `tests/test_verify.py`:
     `test_evidence_from_another_publisher_confirms`,
     `test_a_publisher_of_the_fact_cannot_confirm_it`,
     `test_a_finding_on_unknown_evidence_is_rejected`,
     `test_without_a_finding_the_fact_is_pending_then_unverifiable`,
-    `test_a_judge_that_fails_is_set_aside_and_the_run_goes_on`,
+    `test_a_judge_that_fails_is_set_aside_and_the_run_goes_on` (the fact stays in the facts),
+    `test_a_doubt_rule_that_fails_is_set_aside_and_the_run_goes_on` (verdict and other doubts kept),
+    `test_one_claim_type_can_have_two_deadlines` (a judge returning 14 days then 1 day by fact),
+    `test_unverifiable_needs_a_complete_collection_after_the_deadline`,
+    `test_collected_since_ignores_a_collection_with_a_failed_source`,
+    `test_a_rejected_finding_is_counted_once_and_apart_from_the_rejected_extractions`,
     `test_evidence_of_a_removed_document_still_counts`,
     `test_evidence_of_an_older_revision_still_counts` (a statement trimmed from a later revision
     still gives its evidence),
     `test_a_statement_repeated_by_several_revisions_counts_once`,
     `test_a_doubt_never_changes_a_verdict`,
     `test_the_verdict_follows_the_evidence_time`
-  - _Requirements: R1.1, R1.3, R1.4, R2.1, R2.2, R2.5, R2.6, R3.1, R3.2, R5.2, R6, R9.4_
+  - _Requirements: R1.1, R1.3, R1.4, R4.1, R6.5, R6.6, R2.1, R2.2, R2.5, R2.6, R3.1, R3.2, R5.2, R6, R9.4_
 
 - [ ] 4. Changes, command line and digest
   - [ ] 4.1 `reconcile.compare`: a changed verdict is an update; a changed doubt or deadline is not
