@@ -48,6 +48,13 @@ variables {
 
   # Made-up ids: the real ones are typed at the apply.
   github_actor_ids = ["1001", "1002"]
+
+  # Pinned so that the bootstrap/terraform.tfvars of the person who applies, which `terraform test`
+  # also loads, cannot change what the runs below see.
+  budget_usd = null
+  subject    = "starship"
+  region     = "us-east-1"
+  repository = "buknon/hune"
 }
 
 run "the_state_is_private_encrypted_and_kept" {
