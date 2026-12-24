@@ -19,6 +19,13 @@ subject words in the generic code, and `hune` passes its own tests without `hune
 
 The words used in the code and in the documents are defined in the [glossary](docs/glossary.md).
 
+## Architecture
+
+![Hune architecture: the generic engine runs seven steps from collection to rendering. Subject packages (hune-starship today, hune-aws later) plug into five of them. Below are a zoom on the planned verification step and the AWS services that run the pipeline.](docs/architecture.png)
+
+The extension points and the one-package-per-subject rule are in [ADR 0001](docs/adr/0001-three-extension-points.md) and [ADR 0004](docs/adr/0004-one-package-per-subject.md).
+Verification is specified in [ADR 0005](docs/adr/0005-verify-live-and-after-the-fact.md), the AWS deployment in [ADR 0009](docs/adr/0009-deploy-with-codebuild-on-main.md).
+
 ## Start
 
 Requires Python 3.12 or later and [uv](https://docs.astral.sh/uv/).
