@@ -1,8 +1,10 @@
 # ADR 0008: Run on AWS with one function and one bucket
 
-Status: accepted, 2026-12-23. Never deployed: the stack is validated and tested with mocked
-providers, no more. Revised on 2026-12-23: point 8 and the remote state are superseded by
-[ADR 0009](0009-deploy-with-codebuild-on-main.md).
+Status: accepted, 2026-12-23. Deployed on 2026-12-24 by the build of ADR 0009, and run once on the
+live sources the same day. Revised on 2026-12-23: point 8 and the remote state are superseded by
+[ADR 0009](0009-deploy-with-codebuild-on-main.md). Revised on 2026-12-24: the model (first amendment)
+and the profile (second amendment, which replaces point 5), and a second notification of the budget
+(point 6).
 
 ## Context
 
@@ -36,13 +38,15 @@ the community thread. What it cannot deliver goes to a queue.
 use the same topic: the function failed, or it did not run for a day.
 
 **5. The model is called through the global inference profile of Claude Haiku 4.5, from
-us-east-1.** The contents are public, so the place of processing does not matter, and AWS prices this
+us-east-1.** (Superseded by the second amendment: the profile is now a US one, and the model is
+Claude Haiku 4.5, first amendment. The text below is kept as it was written.) The contents are public, so the place of processing does not matter, and AWS prices this
 profile about 10 % below the geographic ones
 ([Bedrock user guide](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html)).
 The role of the function can call this model through this profile, and nothing else.
 
 **6. Spending has two limits.** The extractor stops after a number of calls per run and leaves the
-rest for the next run, and the digest says so. A monthly budget on the account sends a mail at 80 %.
+rest for the next run, and the digest says so. A monthly budget on the account sends a mail at 80 % of the actual spend, and a second one when the
+forecast passes 100 %.
 The budget is optional: it covers the whole account, so it belongs in a dedicated one.
 
 **7. The stack is written in Terraform**, in `infra/`. The code of the function is built by
@@ -76,17 +80,20 @@ its log.
   function keeps 15: with the ceiling of calls, a first run with the model spreads over a few days.
 - The first call of the model in an account must be made by someone allowed to subscribe to it. The
   role of the function is not.
-- The sources may refuse the addresses of AWS. This cannot be known before the first run: a refused
-  source shows as "non lue" in the digest.
+- The sources may refuse the addresses of AWS: a refused source shows as "non lue" in the digest. The
+  first run on AWS, on 2026-12-24, read all five sources without error. Not observed yet: a call of
+  Bedrock from the function (the deployed pipeline has no model), and the run started by the schedule
+  at 08:07 UTC.
 - The region and the model are written in the stack and in the pipeline file. Changing one means
   changing both.
 
 ## Amendment (2026-12-24): Claude Haiku 4.5 instead of Haiku 5.5
 
 The owner could not subscribe the account to Claude Haiku 5.5, so the model is now Claude Haiku 4.5
-(`global.anthropic.claude-haiku-4-5-20251001-v1:0`). Decision 5 is otherwise unchanged: the same global
-inference profile, called from us-east-1, and the same three IAM statements, one model and no
-wildcard. Only the model id differs; `infra/variables.tf` and `live-bedrock.yaml` carry it.
+(`global.anthropic.claude-haiku-4-5-20251001-v1:0`). Superseded by the second amendment for the profile and
+the statements: the profile is now the US one (`us.anthropic.claude-haiku-4-5-20251001-v1:0`), and the
+function role has two Bedrock statements, not three. The rest stands: called from us-east-1, one model
+and no wildcard. `infra/variables.tf` and `live-bedrock.yaml` carry the model id.
 
 - Price: the figures for Haiku 4.5 were not checked on the
   [Bedrock pricing page](https://aws.amazon.com/bedrock/pricing/) (to check). The estimate above does
@@ -113,7 +120,8 @@ Decision 5 is changed: the model is called through the US geographic profile,
 us-east-2 and us-west-2, all in the allowed list, so it needs no change of the SCP and no
 change in the management account.
 
-- The inline policy of the function has two statements: the profile in `var.region` (one of the three
+- The inline policy of the function has two statements (`CallTheProfile` and `CallTheModelInTheProfile`
+  in `infra/main.tf`): the profile in `var.region` (one of the three
   regions, checked by a validation), and the model in each of the three regions, only when reached
   through this profile (`bedrock:InferenceProfileArn`). The statement for the region-less model ARN is
   gone. The boundary of `bootstrap/` allows `us.*` profiles instead of `global.*`: it must be applied

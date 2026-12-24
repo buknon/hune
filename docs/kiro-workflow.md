@@ -90,7 +90,7 @@ repository for rules (steering), procedures (skills) and decisions (ADRs).
    branch.
 2. A **different** worker session reviews it, read-only, with the `terraform-iam-reviewer` agent and
    the `review-terraform-pr` skill. The worker is given the diff, `infra/`, `buildspec.yml` and
-   ADR 0008, not the author's reasoning.
+   ADR 0007, 0008 and 0009, not the author's reasoning.
 3. The worker reports findings (severity, file and line, quoted evidence, suggested change in words)
    and what it could not verify. It does not approve, decide, merge or edit.
 4. The author fixes or answers each finding. The maintainer decides.

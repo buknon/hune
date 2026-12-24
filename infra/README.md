@@ -5,8 +5,10 @@ bucket and sends the digest by mail through SNS. CodeBuild checks and deploys it
 `main`. The reasons are in [ADR 0008](../docs/adr/0008-run-on-aws.md) and
 [ADR 0009](../docs/adr/0009-deploy-with-codebuild-on-main.md).
 
-This stack is written in Terraform. It has never been applied: `terraform validate` accepts it, and
-`terraform test` checks what it would create, with mocked providers. **Nobody applies it by hand.**
+This stack is written in Terraform. It was first applied on 2026-12-24, by CodeBuild: the first two
+builds failed (the checks saw the `TF_VAR_*` of the build, then `iam:TagRole` was refused), and the
+builds after the two fixes succeeded. `terraform test` checks what it creates, with mocked providers.
+**Nobody applies it by hand.**
 The state bucket, the CodeBuild project and its rights are created once by
 [`bootstrap/`](../bootstrap/README.md).
 
@@ -38,7 +40,7 @@ Merge a pull request into `main`. CodeBuild then runs `scripts/check.sh`, builds
 |---|---|---|
 | `contact` | address sent to the sources, so that they can reach you | `bootstrap/`, typed at its `apply` |
 | `email` | receives the digest and the alarms | `bootstrap/`, typed at its `apply` |
-| `budget_usd` | monthly budget of the whole account, with a mail at 80 % | `bootstrap/`, none by default |
+| `budget_usd` | monthly budget of the whole account, with a mail at 80 % of the actual spend, and a second when the forecast passes 100 % | `bootstrap/`, none by default |
 | `subject`, `region` | name the resources, and where they run | `bootstrap/`, same values as its own |
 | `permissions_boundary_arn` | policy that caps every role created here | `bootstrap/` |
 | `pipeline` | `pipelines/live.yaml` (rules) or `pipelines/live-bedrock.yaml` (model) | the default in `variables.tf`: change it in a pull request |

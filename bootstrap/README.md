@@ -27,7 +27,12 @@ anything else, on GitHub (Settings, Branches, a rule for `main`):
 
 - require a pull request before merging, with at least one approval, and dismiss stale approvals;
 - no direct push to `main`, for anyone, administrators included ("Do not allow bypassing");
-- require the status checks of the repository, and a branch that is up to date;
+- do not require status checks or an up-to-date branch: the repository has no CI on pull requests, so
+  there is no check to require. `scripts/check.sh` runs in CodeBuild after the merge, and a failure stops
+  the build before the plan: `main` can be left red, but nothing is deployed
+  ([ADR 0009](../docs/adr/0009-deploy-with-codebuild-on-main.md), amendment). A read-only GitHub Actions
+  workflow that runs `scripts/check.sh` would be a check and not a deployer. It is an open option, not
+  decided;
 - forbid force pushes and deletion of `main`;
 - restrict who can approve to people who read Terraform and IAM changes (a change in `infra/` is a
   change of the account);
@@ -43,8 +48,8 @@ help against the listed people themselves.
 neither choice solves the problem:
 
 - keep the rule, with the pull request required, **no approval required**, and no bypass for
-  administrators. Direct pushes are impossible, the checks must pass, and each merge is a decision of
-  one person, with no second reader. The review of `bootstrap/iam.tf` by an independent worker
+  administrators. Direct pushes are impossible, the checks run after the merge, and each merge is a
+  decision of one person, with no second reader. The review of `bootstrap/iam.tf` by an independent worker
   (`.kiro/skills/review-terraform-pr`) is then the only second look, and it is not enforced by GitHub;
 - or require one approval and add a second person, who may be a trusted account you control.
 
@@ -70,6 +75,10 @@ email            = "you@example.org"
 github_actor_ids = ["<id>"]
 # budget_usd     = 5 # monthly budget of the whole account, optional
 ```
+
+This repository tracks `bootstrap/backend.tf`, identical to `backend.tf.example`: it names no bucket and
+no account, and it points to the state bucket that step 3 creates. On a new account, that bucket does not
+exist yet, so set the file aside until step 5: `mv backend.tf backend.tf.off`.
 
 ```bash
 cd bootstrap
@@ -100,15 +109,15 @@ again. It carries on where it stopped.
 ## Step 4: have the rights checked by the IAM simulator, before any deployment
 
 Terraform tests read the policy; they do not evaluate it. Before the first push to `main`, a person
-who can read IAM runs the policy through the simulator. These calls only read and simulate: they
-change nothing.
+who can read IAM runs the policy of the role through the simulator. These calls only read and simulate:
+they change nothing. They use `simulate-principal-policy` on the role created in step 3, because
+`simulate-custom-policy` refuses a policy longer than 2000 characters.
 
 ```bash
-terraform output -raw deploy_policy > /tmp/deploy-policy.json
 BOUNDARY=$(terraform output -raw boundary)
 BUCKET=$(terraform output -raw state_bucket)
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
-sim() { aws iam simulate-custom-policy --policy-input-list file:///tmp/deploy-policy.json \
+sim() { aws iam simulate-principal-policy --policy-source-arn "arn:aws:iam::$ACCOUNT:role/hune-deploy" \
   --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output text "$@"; }
 
 # Allowed: a role of the stack, with the boundary
@@ -141,7 +150,7 @@ sim --action-names iam:PassRole --resource-arns "arn:aws:iam::$ACCOUNT:role/hune
 ```
 
 Read each decision: `allowed` where the comment says allowed, `implicitDeny` or `explicitDeny`
-where it says refused. Delete `/tmp/deploy-policy.json` afterwards. What the simulator cannot say:
+where it says refused. What the simulator cannot say:
 whether IAM fills `iam:PermissionsBoundary` at run time for `UpdateAssumeRolePolicy` and `DeleteRole`
 (it uses the value you give it). If a build fails with `AccessDenied` on one of these actions, remove
 its boundary condition in `iam.tf`, apply this folder again, and note it in the ADR.
@@ -159,13 +168,14 @@ before writing one.
 The state is on your disk. It holds the contact and the e-mail address, so it must not stay there.
 
 ```bash
-cp backend.tf.example backend.tf     # set `region` in it to the region of this folder (default us-east-1)
+cp backend.tf.example backend.tf     # or `mv backend.tf.off backend.tf`; set `region` to the region of this folder (default us-east-1)
 terraform init -migrate-state -backend-config="bucket=$(terraform output -raw state_bucket)"
 ```
 
 Answer "yes" to the copy. Check that `terraform plan` shows no change, then delete the local
-`terraform.tfstate` and `terraform.tfstate.backup`. Commit `backend.tf` in a pull request: it holds no
-account value. The state of `infra/` will sit in the same bucket, under `infra/`, and CodeBuild may
+`terraform.tfstate` and `terraform.tfstate.backup`. `backend.tf` holds no account value. It is already committed
+here; commit it in a pull request if you changed `region` or started from a new copy. (The header of
+`backend.tf` and `backend.tf.example` calls this step "step 4": it is this step, 5.) The state of `infra/` will sit in the same bucket, under `infra/`, and CodeBuild may
 only touch that part.
 
 ## Step 6: the first deployment
@@ -219,7 +229,7 @@ Denied whatever is allowed above:
 
 The boundary `hune-boundary` caps the roles of the stack: log writing on `/aws/lambda/hune-*`,
 `s3:GetObject` and `s3:PutObject` on `hune-<subject>-*` buckets, `s3:ListBucket`, `sns:Publish` on
-`hune-<subject>*`, `bedrock:InvokeModel` on inference profiles of the account and on foundation models,
+`hune-<subject>*`, `bedrock:InvokeModel` on the US inference profiles of the account (`us.*`) and on foundation models,
 `lambda:InvokeFunction`, and `sqs:SendMessage`. No delete, no IAM, no wildcard action.
 
 ## Limits
@@ -242,19 +252,23 @@ What could not be bounded, and why:
   function can read and write the data bucket, publish to `hune-*` topics and call any Bedrock model
   of the account. The model restriction is in `infra/main.tf`, which a merge can change. Step 0 is the
   control.
-- **The list of actions comes from the resources and from the documentation of the provider, not from a
-  run.** Nothing was applied. A right that the provider needs and that is missing makes a build fail
-  with an `AccessDenied`; a right that is too wide is unlikely but unchecked. Review it against the
-  first builds.
+- **The list of actions comes from the resources and from the documentation of the provider.** The first
+  deployment, on 2026-12-24, needed one addition: `iam:TagRole` and `iam:UntagRole` (see below). A right
+  that the provider needs and that is missing makes a build fail with an `AccessDenied`; a right that is
+  too wide is unlikely but unchecked.
 - **The build runs its checks with the credentials of the deployment.** `uv sync`, `pytest` and the
   providers run in the container that can reach the role. The Terraform binary is checked against
   a SHA256 file read from the same site, without the GPG signature of that file; `uv` is pinned to a
   version, without a hash; the providers are pinned by `.terraform.lock.hcl` for three platforms. The
   signature of the checksum file was not verified.
 - **The workspace listing of the S3 backend** (`env:/`) is outside `infra/*` and refused to the role.
-  Terraform is believed to carry on with the default workspace; this was read in its source, not run.
+  The builds of 2026-12-24 completed their plan and apply with it, so Terraform carries on with the
+  default workspace.
 - **The role cannot delete the state of `infra/`**, only its lock file: the S3 backend is expected to
-  delete nothing else. If the first build disagrees, the fix is in `iam.tf`.
+  delete nothing else. No build has deleted a state object yet. If one needs to, the fix is in `iam.tf`.
+- **Not observed yet at run time**: whether IAM fills `iam:PermissionsBoundary` for
+  `UpdateAssumeRolePolicy` and `DeleteRole`. The builds created and updated roles, and have changed no
+  trust policy and deleted no role.
 - **Recreating the data bucket is refused** (no `DeleteBucket`, and `prevent_destroy`): a change that
   replaces it fails, on purpose.
 

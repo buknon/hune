@@ -46,17 +46,19 @@ Then follow the [Starship README](packages/hune-starship/README.md) to produce a
 2. [Facts are rebuilt from immutable raw items](docs/adr/0002-facts-are-rebuilt.md)
 3. [Rate facts by publisher, and only by those who say everything](docs/adr/0003-rate-by-publisher.md)
 4. [One package per subject](docs/adr/0004-one-package-per-subject.md)
-5. [Verify facts live, then again after the fact](docs/adr/0005-verify-live-and-after-the-fact.md) (planned)
+5. [Verify facts live, then again after the fact](docs/adr/0005-verify-live-and-after-the-fact.md) (planned; the FAA evidence is collected, no verdict exists)
 6. [Weigh sources by their track record, keep individuals private](docs/adr/0006-track-record-of-sources.md) (planned)
 7. [A run never stops on one bad input, and says what it skipped](docs/adr/0007-a-run-never-stops-on-one-bad-input.md)
 8. [Run on AWS with one function and one bucket](docs/adr/0008-run-on-aws.md)
+9. [Deploy with CodeBuild on each push to main](docs/adr/0009-deploy-with-codebuild-on-main.md)
 
 ## State of the project
 
-Version 0.6 has never called a live source or a model, and its AWS stack has never been deployed:
-everything is tested on saved answers, and the stack with mocked providers. The next steps are the first
-deployment ([`infra/README.md`](infra/README.md)), a second subject fed by RSS, then the verification
-step.
+Version 0.6 is deployed on AWS since 2026-12-24 ([`infra/README.md`](infra/README.md)). Its first real
+run, the same day, read the five live sources without error. The extractor that calls Bedrock was scored
+on 2026-12-24 on two annotated files ([`packages/hune-starship/README.md`](packages/hune-starship/README.md)),
+but the deployed pipeline is still the one with rules, without a model. The next steps are a second
+subject fed by RSS, then the verification step.
 
 ## Licence
 

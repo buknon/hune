@@ -1,8 +1,10 @@
 # ADR 0009: Deploy with CodeBuild on each push to main
 
-Status: accepted, 2026-12-23. Never deployed: the bootstrap and the stack are validated and tested
-with mocked providers, no more. Supersedes point 8 of [ADR 0008](0008-run-on-aws.md) and its "remote
-Terraform state" line.
+Status: accepted, 2026-12-23. Applied and used on 2026-12-24: `bootstrap/` was applied by a person,
+and the CodeBuild builds that followed deployed `infra/`. Revised on 2026-12-24: the checks of point 6 are run after the merge,
+not before, and `iam:TagRole` and `iam:UntagRole` are the one exception to point 4 (see the
+amendments at the end). Supersedes point 8 of [ADR 0008](0008-run-on-aws.md) and its
+"remote Terraform state" line.
 
 ## Context
 
@@ -41,7 +43,7 @@ delete the data bucket or its objects. The full table is in
 [`bootstrap/README.md`](../../bootstrap/README.md).
 
 **4. Roles created by the deployment are capped by a boundary.** `iam:CreateRole` and the actions
-that change or delete a role are allowed only on roles that carry `hune-boundary`, and lifting a
+that change or delete a role are allowed only on roles that carry `hune-boundary` (except tagging, see the second amendment), and lifting a
 boundary is denied everywhere. The boundary holds the kinds of right that the function and the
 schedule use, with no delete and no IAM. It is wider than they are on one point: it allows
 `bedrock:InvokeModel` on any foundation model and on any US inference profile of the account. The
@@ -54,7 +56,8 @@ connection are explicitly denied, and the role is only allowed the `infra/` part
 A change to them is a second manual `apply` of `bootstrap/` by a person.
 
 **6. The protection of `main` is a condition of this decision**, not an option: direct pushes
-forbidden, a pull request, and the checks required, with a review by a code owner
+forbidden, a pull request, and the checks required (but see the amendment at the end: no check runs on
+a pull request), with a review by a code owner
 (`.github/CODEOWNERS`) when a second person can give it. It is set on GitHub, which no file of this
 repository can enforce; `bootstrap/README.md` lists it as step 0 and says what a single maintainer can
 and cannot do. The filter on GitHub ids (point 1) is a second barrier that holds if this one is lost.
@@ -68,8 +71,10 @@ It does not protect against the listed people.
 - The bootstrap is a manual step, and so are the changes of the rights of the deployment. This is the
   point: the part that grants the rights is not the part that uses them.
 - A right missing from the list shows up as a failed build, not as a silent success. Adding it is a
-  `bootstrap/` change. The list was derived from the resources, not run against AWS, so the first
-  builds may need a few additions.
+  `bootstrap/` change. The list was derived from the resources. The first deployment needed one addition (the
+  tagging of roles, second amendment); no other right has been found missing since. Not observed yet: the key
+  `iam:PermissionsBoundary` at run time for `UpdateAssumeRolePolicy` and `DeleteRole`, and the deletion
+  of state objects by the role.
 - The rights over the data bucket include its policy, its public-access block and its versioning,
   which `infra/` needs. A malicious merge could expose the bucket. The data are public summaries, and
   the objects cannot be deleted.
@@ -98,3 +103,38 @@ It does not protect against the listed people.
 | An administrator role for CodeBuild | Simple, and it makes every merge a root-level change |
 | A DynamoDB table for the lock | `use_lockfile` locks in S3 itself, with one resource less |
 | A KMS key for the state | No secret in it. S3 encryption is enough |
+
+## Amendment (2026-12-24): the checks of point 6 run after the merge
+
+Point 6 asks for the checks to be required on `main`. The repository has no CI on pull requests: no
+workflow exists under `.github/`, and the CodeBuild webhook reacts to a push to `main` only
+(point 1). So GitHub has no status check to require, and "branch up to date" has nothing to compare
+with. Both are not applicable. The ruleset of `main` requires a pull request, forbids bypass, force
+push and deletion, and does not require a status check.
+
+`scripts/check.sh` runs in CodeBuild, after the merge, before the plan. A failed check stops the build
+before the plan, so nothing is deployed. `main` can be left red, and the review of the pull request is
+the only gate before the merge. The other parts of point 6 stand: a pull request, no bypass, no force
+push, and a review by a code owner when a second person can give it.
+
+Open, not decided: a GitHub Actions workflow with read-only rights (`contents: read`) and no secret,
+which runs `scripts/check.sh` on pull requests. It would be a check and not a deployer, so it does not
+go against the rejection of GitHub Actions in the table above. If it is added, the status check can be
+required and this amendment is replaced.
+
+## Amendment (2026-12-24, second): tagging a role needs no boundary
+
+Point 4 says that every action that changes a role needs the boundary. One pair does not:
+`iam:TagRole` and `iam:UntagRole` are allowed with no condition ([PR #4](https://github.com/buknon/hune/pull/4)).
+
+- Why: the key `iam:PermissionsBoundary` does not exist for these two actions in the Service
+  Authorization Reference. A condition on a key that the request lacks never matches, so it refused every
+  call. The first deployment failed on this: `iam:CreateRole` with `tags` calls `TagRole` on a role that
+  does not exist yet.
+- Scope: `role/hune-<subject>-*`, the same as `CreateRole`. The role `hune-deploy` is not reachable:
+  `NeverChangeItsOwnRights` denies every `iam:*Role*` action on it, and that deny wins.
+- Rule: no policy of the account may read `aws:PrincipalTag` or `aws:ResourceTag`. Tags give no right
+  as long as none does. Check this again before anyone writes such a policy, and the service control
+  policies of the organisation, which this repository cannot see.
+
+The reasoning and the simulator checks are in [`bootstrap/README.md`](../../bootstrap/README.md), step 4.

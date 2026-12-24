@@ -1,6 +1,9 @@
 # ADR 0005: Verify facts live, then again after the fact
 
-Status: accepted, 2026-12-23. Not implemented.
+Status: accepted, 2026-12-23. Not implemented: no verdict, no judge, no agent exists. Revised on
+2026-12-24: the first two steps of the order of work below are partly done. The two FAA sources are
+collected and stored, and the Bedrock extractor has been scored on two annotated files. Nothing reads
+this evidence yet, and the city of Starbase and SpaceX are not collected.
 
 ## Context
 
