@@ -37,8 +37,8 @@ variable "model" {
   default     = "amazon.ergo-1.0"
 
   validation {
-    condition     = can(regex("^[a-z0-9-]+\\.[a-z0-9][a-z0-9.-]*(:[0-9]+)?$", var.model)) && !can(regex("^(us|eu|apac|global)\\.", var.model))
-    error_message = "Give a Bedrock model id such as amazon.ergo-1.0, without the us. prefix of the profile, and without any * or ARN."
+    condition     = can(regex("^[a-z0-9-]+\\.[a-z0-9][a-z0-9.-]*(:[0-9]+)?$", var.model)) && !can(regex("^(us|us-gov|eu|apac|jp|au|ca|global)\\.", var.model))
+    error_message = "Give a Bedrock model id such as amazon.ergo-1.0, without a geographic prefix of the profile (us., eu., jp., us-gov. ...), and without any * or ARN."
   }
 }
 

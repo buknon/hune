@@ -240,6 +240,26 @@ run "the_model_is_a_bedrock_model_id" {
   expect_failures = [var.model]
 }
 
+run "no_geographic_prefix_of_a_profile_is_accepted" {
+  command = plan
+
+  variables {
+    model = "jp.amazon.ergo-1.0"
+  }
+
+  expect_failures = [var.model]
+}
+
+run "the_us_gov_prefix_is_refused_too" {
+  command = plan
+
+  variables {
+    model = "us-gov.anthropic.claude-haiku-4-5-20251001-v1:0"
+  }
+
+  expect_failures = [var.model]
+}
+
 run "a_versioned_model_id_is_accepted" {
   command = plan
 

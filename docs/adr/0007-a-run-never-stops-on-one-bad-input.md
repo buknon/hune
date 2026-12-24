@@ -1,6 +1,6 @@
 # ADR 0007: A run never stops on one bad input, and says what it skipped
 
-Status: accepted, 2026-12-23
+Status: accepted, 2026-12-23. Revised on 2026-12-24: a runaway segment is shown but keeps exit code 0.
 
 ## Context
 
@@ -46,6 +46,11 @@ calls and tokens of the extractor, duration.
 **7. What depends on where the pipeline runs comes from the environment**: `HUNE_DATA_DIR`,
 `HUNE_CONTACT`, `HUNE_LOG_LEVEL`. A pipeline file that calls a live source without a contact is
 refused.
+
+**Revised on 2026-12-24.** A segment whose answer is cut at the output ceiling (a runaway) is shown
+in the digest and counted in the summary, like a postponed one. Unlike a postponed one, it does not
+make the run partial: the exit code stays 0, because a segment that always runs away would otherwise
+keep every run at 2 until the ceiling is raised. See ADR 0010.
 
 ## Consequences
 

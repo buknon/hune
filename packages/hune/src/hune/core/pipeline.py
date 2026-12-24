@@ -183,6 +183,8 @@ class Pipeline:
         kept = (self._kept or {}).get(f"{name}.runaway")
         if kept is None:
             return False
+        # shortcut: an extractor without max_tokens keeps its markers for good (ceiling 0), only
+        # Bedrock raises Runaway today; give the port a ceiling if another extractor does.
         try:
             return int(kept) >= getattr(self.extractor, "max_tokens", 0)
         except ValueError:
