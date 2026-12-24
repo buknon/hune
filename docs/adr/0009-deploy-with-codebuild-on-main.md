@@ -1,6 +1,7 @@
 # ADR 0009: Deploy with CodeBuild on each push to main
 
-Status: accepted, 2026-12-23. Revised on 2026-12-24: the checks of point 6 are run after the merge,
+Status: accepted, 2026-12-23. Applied and used on 2026-12-24: `bootstrap/` was applied by a person,
+and the CodeBuild builds that followed deployed `infra/`. Revised on 2026-12-24: the checks of point 6 are run after the merge,
 not before, and `iam:TagRole` and `iam:UntagRole` are the one exception to point 4 (see the
 amendments at the end). Supersedes point 8 of [ADR 0008](0008-run-on-aws.md) and its
 "remote Terraform state" line.
@@ -70,8 +71,10 @@ It does not protect against the listed people.
 - The bootstrap is a manual step, and so are the changes of the rights of the deployment. This is the
   point: the part that grants the rights is not the part that uses them.
 - A right missing from the list shows up as a failed build, not as a silent success. Adding it is a
-  `bootstrap/` change. The list was derived from the resources, not run against AWS, so the first
-  builds may need a few additions.
+  `bootstrap/` change. The list was derived from the resources. The first deployment needed one addition (the
+  tagging of roles, second amendment); no other right has been found missing since. Not observed yet: the key
+  `iam:PermissionsBoundary` at run time for `UpdateAssumeRolePolicy` and `DeleteRole`, and the deletion
+  of state objects by the role.
 - The rights over the data bucket include its policy, its public-access block and its versioning,
   which `infra/` needs. A malicious merge could expose the bucket. The data are public summaries, and
   the objects cannot be deleted.

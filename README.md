@@ -53,10 +53,11 @@ Then follow the [Starship README](packages/hune-starship/README.md) to produce a
 
 ## State of the project
 
-Version 0.6 has never called a live source or a model, and its AWS stack has never been deployed:
-everything is tested on saved answers, and the stack with mocked providers. The next steps are the first
-deployment ([`infra/README.md`](infra/README.md)), a second subject fed by RSS, then the verification
-step.
+Version 0.6 is deployed on AWS since 2026-12-24 ([`infra/README.md`](infra/README.md)). Its first real
+run, the same day, read the five live sources without error. The extractor that calls Bedrock was scored
+on 2026-12-24 on two annotated files ([`packages/hune-starship/README.md`](packages/hune-starship/README.md)),
+but the deployed pipeline is still the one with rules, without a model. The next steps are a second
+subject fed by RSS, then the verification step.
 
 ## Licence
 

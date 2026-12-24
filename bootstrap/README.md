@@ -247,19 +247,23 @@ What could not be bounded, and why:
   function can read and write the data bucket, publish to `hune-*` topics and call any Bedrock model
   of the account. The model restriction is in `infra/main.tf`, which a merge can change. Step 0 is the
   control.
-- **The list of actions comes from the resources and from the documentation of the provider, not from a
-  run.** Nothing was applied. A right that the provider needs and that is missing makes a build fail
-  with an `AccessDenied`; a right that is too wide is unlikely but unchecked. Review it against the
-  first builds.
+- **The list of actions comes from the resources and from the documentation of the provider.** The first
+  deployment, on 2026-12-24, needed one addition: `iam:TagRole` and `iam:UntagRole` (see below). A right
+  that the provider needs and that is missing makes a build fail with an `AccessDenied`; a right that is
+  too wide is unlikely but unchecked.
 - **The build runs its checks with the credentials of the deployment.** `uv sync`, `pytest` and the
   providers run in the container that can reach the role. The Terraform binary is checked against
   a SHA256 file read from the same site, without the GPG signature of that file; `uv` is pinned to a
   version, without a hash; the providers are pinned by `.terraform.lock.hcl` for three platforms. The
   signature of the checksum file was not verified.
 - **The workspace listing of the S3 backend** (`env:/`) is outside `infra/*` and refused to the role.
-  Terraform is believed to carry on with the default workspace; this was read in its source, not run.
+  The builds of 2026-12-24 completed their plan and apply with it, so Terraform carries on with the
+  default workspace.
 - **The role cannot delete the state of `infra/`**, only its lock file: the S3 backend is expected to
-  delete nothing else. If the first build disagrees, the fix is in `iam.tf`.
+  delete nothing else. No build has deleted a state object yet. If one needs to, the fix is in `iam.tf`.
+- **Not observed yet at run time**: whether IAM fills `iam:PermissionsBoundary` for
+  `UpdateAssumeRolePolicy` and `DeleteRole`. The builds created and updated roles, and have changed no
+  trust policy and deleted no role.
 - **Recreating the data bucket is refused** (no `DeleteBucket`, and `prevent_destroy`): a change that
   replaces it fails, on purpose.
 

@@ -1,7 +1,7 @@
 # ADR 0008: Run on AWS with one function and one bucket
 
-Status: accepted, 2026-12-23. Never deployed: the stack is validated and tested with mocked
-providers, no more. Revised on 2026-12-23: point 8 and the remote state are superseded by
+Status: accepted, 2026-12-23. Deployed on 2026-12-24 by the build of ADR 0009, and run once on the
+live sources the same day. Revised on 2026-12-23: point 8 and the remote state are superseded by
 [ADR 0009](0009-deploy-with-codebuild-on-main.md).
 
 ## Context
@@ -76,8 +76,10 @@ its log.
   function keeps 15: with the ceiling of calls, a first run with the model spreads over a few days.
 - The first call of the model in an account must be made by someone allowed to subscribe to it. The
   role of the function is not.
-- The sources may refuse the addresses of AWS. This cannot be known before the first run: a refused
-  source shows as "non lue" in the digest.
+- The sources may refuse the addresses of AWS: a refused source shows as "non lue" in the digest. The
+  first run on AWS, on 2026-12-24, read all five sources without error. Not observed yet: a call of
+  Bedrock from the function (the deployed pipeline has no model), and the run started by the schedule
+  at 08:07 UTC.
 - The region and the model are written in the stack and in the pipeline file. Changing one means
   changing both.
 
