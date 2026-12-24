@@ -29,7 +29,7 @@ variable "region" {
 variable "model" {
   description = "The only model the function may call, through its global inference profile."
   type        = string
-  default     = "anthropic.claude-haiku-5-5"
+  default     = "anthropic.claude-haiku-4-5-20251001-v1:0"
 }
 
 variable "budget_usd" {

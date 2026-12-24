@@ -52,12 +52,12 @@ sources:
       name: FAA
 
 # Extraction by a model on Amazon Bedrock. `max_calls` is a ceiling per run: beyond it, the
-# remaining text waits for the next run, and the digest says so. Add `effort: low` to make the
-# model think less, once `hune eval` shows that the score holds.
+# remaining text waits for the next run, and the digest says so. Do not set `effort` here: Claude
+# Haiku 4.5 does not take that parameter (ADR 0008, amendment).
 extractor:
   use: hune.extractors.bedrock:BedrockExtractor
   with:
-    model_id: global.anthropic.claude-haiku-5-5
+    model_id: global.anthropic.claude-haiku-4-5-20251001-v1:0
     region: us-east-1
     max_calls: 120
 

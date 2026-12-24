@@ -152,11 +152,11 @@ run "the_function_can_call_one_model_through_one_profile" {
       for s in jsondecode(aws_iam_role_policy.run.policy).Statement :
       s.Resource if s.Action == "bedrock:InvokeModel"
       ] == [
-      "arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.anthropic.claude-haiku-5-5",
-      "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-5-5",
-      "arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-5-5",
+      "arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
+      "arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
     ]
-    error_message = "The function must only reach Claude Haiku 5.5, through its global profile."
+    error_message = "The function must only reach Claude Haiku 4.5, through its global profile."
   }
 
   assert {
