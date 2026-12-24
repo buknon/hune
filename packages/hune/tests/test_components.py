@@ -360,7 +360,7 @@ def test_bedrock_request_is_valid_for_the_aws_sdk(pack, at):
     when = as_when(at("2026-01-09T00:00").date())
     [draft] = extractor.extract(Segment(text=text, when=when), pack)
     assert draft.attributes == {"dock": "north dock"}
-    assert extractor.usage == {"calls": 1, "input_tokens": 120, "output_tokens": 30}
+    assert extractor.usage == {"calls": 1, "input_tokens": 120, "output_tokens": 30, "runaway": 0}
     assert extractor.costly
 
 
@@ -389,12 +389,20 @@ def _output_of(extractor, segment, pack) -> dict:
     return sent[0]["outputConfig"]
 
 
-@pytest.mark.parametrize("stop", ["max_tokens", "content_filtered", "malformed_model_output"])
+@pytest.mark.parametrize("stop", ["content_filtered", "malformed_model_output"])
 def test_bedrock_refuses_an_incomplete_answer(pack, at, stop):
     extractor = BedrockExtractor("m", client=converse(stop=stop))
     when = as_when(at("2026-01-09T00:00").date())
     with pytest.raises(RuntimeError, match=stop):
         extractor.extract(Segment(text="Ferry arrives", when=when), pack)
+
+
+def test_a_runaway_call_is_counted_and_gives_no_draft(pack, at):
+    extractor = BedrockExtractor("m", client=converse(stop="max_tokens"))
+    when = as_when(at("2026-01-09T00:00").date())
+    assert extractor.extract(Segment(text="Ferry arrives", when=when), pack) == []
+    assert extractor.usage["runaway"] == 1
+    assert extractor.usage["output_tokens"] == 30  # the tokens were paid for
 
 
 def test_a_source_text_cannot_close_its_own_tag(at):

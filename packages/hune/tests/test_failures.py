@@ -192,6 +192,26 @@ def test_a_costly_extraction_is_kept_and_follows_the_prompt(log, pack, monkeypat
     assert log.pipeline.extractor.calls == [ARRIVES, "Tug sails"]
 
 
+def test_a_runaway_segment_is_kept_empty_and_not_paid_again(log):
+    from hune.extractors.bedrock import BedrockExtractor
+    from test_components import converse
+
+    log.write([(DAY, ARRIVES, "alice")])
+    first = BedrockExtractor("m", client=converse(stop="max_tokens"))
+    log.restart(first)
+    assert log.facts() == []
+    assert not log.pipeline.quarantined
+    assert first.usage["runaway"] == 1
+    second = BedrockExtractor("m", client=converse())  # a second call would be a new response
+    log.restart(second)
+    assert log.facts() == []
+    assert second.usage["calls"] == 0
+    third = BedrockExtractor("another", client=converse())  # another model asks again
+    log.restart(third)
+    log.facts()
+    assert third.usage["calls"] == 1
+
+
 def test_another_model_does_not_reuse_the_extractions_of_the_first(log):
     log.write([(DAY, ARRIVES, "alice")])
     log.restart(Paid())

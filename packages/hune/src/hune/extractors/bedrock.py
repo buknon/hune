@@ -4,6 +4,10 @@ The schema guarantees the shape of the answer, never its truth. The pipeline the
 that each quote exists in the source, and the domain pack checks each entity.
 
 A failed call raises: the pipeline sets the segment aside and tries it again at the next run.
+A call that runs away is different: a model that thinks until `max_tokens` will do so again with
+the same input, so the segment gets no draft, is counted in `usage["runaway"]`, and the empty
+answer is kept like any other (ADR 0007, ADR 0010). It is paid for again only when the model, the
+prompt or the schema changes.
 `max_calls` is a ceiling per run, against a replay or a loop that would cost more than expected.
 """
 
@@ -11,10 +15,13 @@ from __future__ import annotations
 
 import html
 import json
+import logging
 from typing import Any
 
 from hune.core.contracts import Segment, fingerprint
 from hune.core.ports import DomainPack, Draft, Postponed
+
+log = logging.getLogger(__name__)
 
 
 class BedrockExtractor:
@@ -45,7 +52,7 @@ class BedrockExtractor:
         self._effort = effort
         self._max_calls = max_calls
         self.version = f"bedrock:{model_id}" + (f":{effort}" if effort else "")
-        self.usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0}
+        self.usage = {"calls": 0, "input_tokens": 0, "output_tokens": 0, "runaway": 0}
 
     def extract(self, segment: Segment, pack: DomainPack) -> list[Draft]:
         if self._max_calls is not None and self.usage["calls"] >= self._max_calls:
@@ -72,6 +79,10 @@ class BedrockExtractor:
         used = response.get("usage", {})
         self.usage["input_tokens"] += used.get("inputTokens", 0)
         self.usage["output_tokens"] += used.get("outputTokens", 0)
+        if response["stopReason"] == "max_tokens":
+            self.usage["runaway"] += 1
+            log.warning("answer cut at %d tokens: no draft for this segment", self._max_tokens)
+            return []
         if response["stopReason"] != "end_turn":
             raise RuntimeError(f"incomplete answer from the model: {response['stopReason']}")
         blocks = response["output"]["message"]["content"]
