@@ -35,3 +35,20 @@ def test_superset_tolerates_extra_attributes_and_strict_does_not(pack, tmp_path)
     assert "precision 25% (1 right, 3 wrong)" in report
     assert "superset precision 50% (2 right, 2 wrong)" in report
     assert "superset recall    50% (2 found, 2 missed)" in report
+
+
+def test_a_runaway_case_is_counted_and_its_facts_are_missed(pack, tmp_path):
+    from hune.core.ports import Runaway
+
+    class Cut:
+        version = "cut-1"
+        costly = True
+
+        def extract(self, segment, pack):
+            raise Runaway(4000)
+
+    golden = tmp_path / "golden.yaml"
+    golden.write_text(GOLDEN, encoding="utf-8")
+    score = evaluate(Cut(), pack, golden)
+    assert (score.segments, score.runaway, score.found, len(score.missed)) == (4, 4, 0, 4)
+    assert "runaway   4 (cut at the ceiling" in score.report()

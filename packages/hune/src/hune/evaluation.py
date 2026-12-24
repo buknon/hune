@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 from hune.core.contracts import Claim, RawItem, Segment, When
-from hune.core.ports import DomainPack, Extractor
+from hune.core.ports import DomainPack, Extractor, Runaway
 
 Key = tuple[str, str, str, str, frozenset]
 
@@ -17,6 +17,7 @@ Key = tuple[str, str, str, str, frozenset]
 @dataclass
 class Score:
     segments: int = 0
+    runaway: int = 0  # cases cut at the output ceiling: no drafts, their facts count as missed
     found: int = 0
     missed: list[str] = field(default_factory=list)
     wrong: list[str] = field(default_factory=list)
@@ -57,6 +58,8 @@ class Score:
             f"superset recall    {self.superset_recall:.0%} "
             f"({self.superset_found} found, {self.superset_missed} missed)",
         ]
+        if self.runaway:
+            lines.insert(1, f"runaway   {self.runaway} (cut at the ceiling, counted as missed)")
         lines += [f"  missed: {m}" for m in self.missed]
         lines += [f"  wrong:  {w}" for w in self.wrong]
         return "\n".join(lines)
@@ -79,7 +82,11 @@ def evaluate(extractor: Extractor, pack: DomainPack, golden: Path) -> Score:
             fetched_at=at,
             payload={},
         )
-        drafts = extractor.extract(segment, pack)
+        try:
+            drafts = extractor.extract(segment, pack)
+        except Runaway:
+            score.runaway += 1
+            drafts = []
         claims = [pack.normalise(d, segment, raw, extractor.version) for d in drafts]
         actual = {_key(c) for c in claims if c is not None}
         expected = {_expected(e, day) for e in case["expect"]}
