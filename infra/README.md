@@ -21,9 +21,10 @@ The state bucket, the CodeBuild project and its rights are created once by
 1. An AWS account, ideally dedicated to Hune.
 2. The steps of [`bootstrap/README.md`](../bootstrap/README.md), in order: protection of `main`, the
    state bucket, the GitHub connection, the CodeBuild project. They are done once, by a person.
-3. Only if you use the model: call Claude Haiku 5.5 once in the Bedrock console of us-east-1, with
-   an administrator. The first call subscribes the account to the model, which the role of the
-   function is not allowed to do.
+3. Only if you use the model: call Claude Haiku 4.5 once in the Bedrock console of us-east-1, with
+   an administrator. Anthropic asks first-time users of this model for their use case (a form in
+   the console, once per account or organization), and the first call subscribes the account to the
+   model. The role of the function is not allowed to do either.
 
 ## Deploy
 

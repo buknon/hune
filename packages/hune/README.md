@@ -106,7 +106,7 @@ A pack escapes what it copies from a source into a sentence, with `hune.toolkit.
 ```yaml
 extractor:
   use: hune.extractors.bedrock:BedrockExtractor
-  with: { model_id: global.anthropic.claude-haiku-5-5, region: us-east-1, max_calls: 120 }
+  with: { model_id: global.anthropic.claude-haiku-4-5-20251001-v1:0, region: us-east-1, max_calls: 120 }
 ```
 
 It needs the `aws` extra (`pip install "hune[aws]"`) and AWS credentials allowed to call

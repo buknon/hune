@@ -35,7 +35,7 @@ the community thread. What it cannot deliver goes to a queue.
 **4. The digest is sent by mail through SNS**, with "complet" or "partiel" in its subject. Two alarms
 use the same topic: the function failed, or it did not run for a day.
 
-**5. The model is called through the global inference profile of Claude Haiku 5.5, from
+**5. The model is called through the global inference profile of Claude Haiku 4.5, from
 us-east-1.** The contents are public, so the place of processing does not matter, and AWS prices this
 profile about 10 % below the geographic ones
 ([Bedrock user guide](https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html)).
@@ -80,3 +80,19 @@ its log.
   source shows as "non lue" in the digest.
 - The region and the model are written in the stack and in the pipeline file. Changing one means
   changing both.
+
+## Amendment (2026-12-24): Claude Haiku 4.5 instead of Haiku 5.5
+
+The owner could not subscribe the account to Claude Haiku 5.5, so the model is now Claude Haiku 4.5
+(`global.anthropic.claude-haiku-4-5-20251001-v1:0`). Decision 5 is otherwise unchanged: the same global
+inference profile, called from us-east-1, and the same three IAM statements, one model and no
+wildcard. Only the model id differs; `infra/variables.tf` and `live-bedrock.yaml` carry it.
+
+- Price: the figures for Haiku 4.5 were not checked on the
+  [Bedrock pricing page](https://aws.amazon.com/bedrock/pricing/) (to check). The estimate above does
+  not include the model.
+- `effort` is not set: the extractor sends it only when the pipeline asks for it, and Haiku 4.5 is not
+  documented to take it.
+- Lifecycle: the model card announces an end of life no sooner than 2026-10-16 and a legacy period of
+  at least 6 months. Its lifecycle was Active on 2026-12-24. Check it before relying on it.
+- The pipeline deployed by default is still `pipelines/live.yaml` (rules, no model).
