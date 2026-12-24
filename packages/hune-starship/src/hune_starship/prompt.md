@@ -34,7 +34,8 @@ Types:
 - deluge_test: entity is the pad.
 - road_delay: a posted road delay. It is a planned event and you do report it, although it comes
   from an advisory. entity is "Highway 4", status is planned, or cancelled when it was removed.
-  Fill from_location and to_location with the announced route.
+  Fill from_location and to_location with the announced route. occurred_on is the first day of the
+  delay as written in <text>, even when <date> is earlier.
 - launch, scrub, payload_deploy: entity is the flight, for example "Flight 16". Look for its number
   in <heading> when <text> does not give it.
 - catch: a vehicle caught by the tower, a step of the flight that you do report. entity is the
