@@ -46,7 +46,7 @@ Then follow the [Starship README](packages/hune-starship/README.md) to produce a
 2. [Facts are rebuilt from immutable raw items](docs/adr/0002-facts-are-rebuilt.md)
 3. [Rate facts by publisher, and only by those who say everything](docs/adr/0003-rate-by-publisher.md)
 4. [One package per subject](docs/adr/0004-one-package-per-subject.md)
-5. [Verify facts live, then again after the fact](docs/adr/0005-verify-live-and-after-the-fact.md) (planned)
+5. [Verify facts live, then again after the fact](docs/adr/0005-verify-live-and-after-the-fact.md) (planned; the FAA evidence is collected, no verdict exists)
 6. [Weigh sources by their track record, keep individuals private](docs/adr/0006-track-record-of-sources.md) (planned)
 7. [A run never stops on one bad input, and says what it skipped](docs/adr/0007-a-run-never-stops-on-one-bad-input.md)
 8. [Run on AWS with one function and one bucket](docs/adr/0008-run-on-aws.md)
