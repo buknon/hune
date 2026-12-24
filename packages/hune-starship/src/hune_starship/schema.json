@@ -29,7 +29,12 @@
           "location": { "type": ["string", "null"] },
           "engines": { "type": ["integer", "null"] },
           "count": { "type": ["integer", "null"] },
-          "outcome": { "type": ["string", "null"], "enum": ["success", "failure", "partial", null] },
+          "outcome": {
+            "anyOf": [
+              { "type": "string", "enum": ["success", "failure", "partial"] },
+              { "type": "null" }
+            ]
+          },
           "quote": { "type": "string", "description": "Copied word for word from the text" }
         }
       }
