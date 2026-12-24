@@ -40,7 +40,7 @@ Merge a pull request into `main`. CodeBuild then runs `scripts/check.sh`, builds
 |---|---|---|
 | `contact` | address sent to the sources, so that they can reach you | `bootstrap/`, typed at its `apply` |
 | `email` | receives the digest and the alarms | `bootstrap/`, typed at its `apply` |
-| `budget_usd` | monthly budget of the whole account, with a mail at 80 % | `bootstrap/`, none by default |
+| `budget_usd` | monthly budget of the whole account, with a mail at 80 % of the actual spend, and a second when the forecast passes 100 % | `bootstrap/`, none by default |
 | `subject`, `region` | name the resources, and where they run | `bootstrap/`, same values as its own |
 | `permissions_boundary_arn` | policy that caps every role created here | `bootstrap/` |
 | `pipeline` | `pipelines/live.yaml` (rules) or `pipelines/live-bedrock.yaml` (model) | the default in `variables.tf`: change it in a pull request |
