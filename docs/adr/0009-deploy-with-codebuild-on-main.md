@@ -1,7 +1,8 @@
 # ADR 0009: Deploy with CodeBuild on each push to main
 
 Status: accepted, 2026-12-23. Revised on 2026-12-24: the checks of point 6 are run after the merge,
-not before (see the amendment at the end). Supersedes point 8 of [ADR 0008](0008-run-on-aws.md) and its
+not before, and `iam:TagRole` and `iam:UntagRole` are the one exception to point 4 (see the
+amendments at the end). Supersedes point 8 of [ADR 0008](0008-run-on-aws.md) and its
 "remote Terraform state" line.
 
 ## Context
@@ -41,7 +42,7 @@ delete the data bucket or its objects. The full table is in
 [`bootstrap/README.md`](../../bootstrap/README.md).
 
 **4. Roles created by the deployment are capped by a boundary.** `iam:CreateRole` and the actions
-that change or delete a role are allowed only on roles that carry `hune-boundary`, and lifting a
+that change or delete a role are allowed only on roles that carry `hune-boundary` (except tagging, see the second amendment), and lifting a
 boundary is denied everywhere. The boundary holds the kinds of right that the function and the
 schedule use, with no delete and no IAM. It is wider than they are on one point: it allows
 `bedrock:InvokeModel` on any foundation model and on any US inference profile of the account. The
@@ -117,3 +118,20 @@ Open, not decided: a GitHub Actions workflow with read-only rights (`contents: r
 which runs `scripts/check.sh` on pull requests. It would be a check and not a deployer, so it does not
 go against the rejection of GitHub Actions in the table above. If it is added, the status check can be
 required and this amendment is replaced.
+
+## Amendment (2026-12-24, second): tagging a role needs no boundary
+
+Point 4 says that every action that changes a role needs the boundary. One pair does not:
+`iam:TagRole` and `iam:UntagRole` are allowed with no condition ([PR #4](https://github.com/buknon/hune/pull/4)).
+
+- Why: the key `iam:PermissionsBoundary` does not exist for these two actions in the Service
+  Authorization Reference. A condition on a key that the request lacks never matches, so it refused every
+  call. The first deployment failed on this: `iam:CreateRole` with `tags` calls `TagRole` on a role that
+  does not exist yet.
+- Scope: `role/hune-<subject>-*`, the same as `CreateRole`. The role `hune-deploy` is not reachable:
+  `NeverChangeItsOwnRights` denies every `iam:*Role*` action on it, and that deny wins.
+- Rule: no policy of the account may read `aws:PrincipalTag` or `aws:ResourceTag`. Tags give no right
+  as long as none does. Check this again before anyone writes such a policy, and the service control
+  policies of the organisation, which this repository cannot see.
+
+The reasoning and the simulator checks are in [`bootstrap/README.md`](../../bootstrap/README.md), step 4.
