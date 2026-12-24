@@ -52,9 +52,12 @@ input, 3.30 output, per million tokens; cache write 1.375, cache read 0.033):
    about 0.03 USD and 20 s).
 3. **A runaway call is not an error, and it is shown.** When the model stops on `max_tokens`, the
    extractor counts it in `usage["runaway"]`, logs it and raises `Runaway`. The pipeline gives the
-   segment no draft and keeps a marker `extractions/<key>.runaway` under the usual key
-   (ADR 0002: model, prompt, schema and segment). The next run does not pay for that segment again,
-   and a new model, prompt or schema asks again. It follows ADR 0007: one bad input stops neither a run nor an evaluation, and it is set aside and
+   segment no draft and keeps a marker `extractions/<key>.runaway` holding the ceiling it ran at, under
+   the usual key (ADR 0002: model, prompt, schema and segment). The next run does not pay for that
+   segment again, and a new model, prompt or schema asks again. So does a **higher `max_tokens`**:
+   the marker is ignored when the ceiling is above the recorded one. The ceiling is not in the key of
+   a normal extraction, so raising it re-asks the runaway segments only and invalidates nothing else.
+   It follows ADR 0007: one bad input stops neither a run nor an evaluation, and it is set aside and
    shown. Every run that meets the segment, kept or new, counts it in `runaway` of the summary and
    adds a warning to the digest ("passage(s) non analysé(s) : le modèle n'a pas abouti"), so a reader
    can tell it from "no news". Other incomplete answers (`content_filtered`,
@@ -75,7 +78,10 @@ input, 3.30 output, per million tokens; cache write 1.375, cache read 0.033):
   region of the stack, and `foundation-model/*` in any region. No change of `bootstrap/` is needed.
 - A run with a runaway call is not marked partial and keeps its exit code: the digest carries a
   warning with the count, and the summary has `runaway`, at every run that meets the segment. A segment
-  that always runs away stays that way until the model, the prompt or the schema changes.
+  that always runs away stays that way until the model, the prompt, the schema or the ceiling changes.
+- Nothing in the cache is invalidated by this change: keys of normal extractions are unchanged, so
+  the next run pays for nothing again. The deployed pipeline has no model, and the first version of
+  this change was never released, so no empty extraction from a runaway exists to be left behind.
 - Ergo is a month old. The card promises 45 days' notice before an end of life.
 - Prompt v4 was tuned on Haiku's errors. Ergo ran it as is, so a prompt written for Ergo may do
   better or worse.
@@ -105,4 +111,6 @@ input, 3.30 output, per million tokens; cache write 1.375, cache read 0.033):
 - **Mark the run partial on a runaway.** It would exit with code 2 at every run for a segment that
   cannot be extracted, with nothing for anyone to do, and the digest subject would say "partiel"
   for it. The digest warning shows it without that.
+- **Put `max_tokens` in the key of every extraction.** It would pay one full extraction again at the
+  next run, and at each change of the ceiling, for answers that did not need it.
 - **The global Ergo profile.** Refused by the region-deny SCP, like Haiku's (ADR 0008).

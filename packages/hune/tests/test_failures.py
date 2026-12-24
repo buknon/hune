@@ -214,6 +214,40 @@ def test_a_runaway_segment_is_shown_and_not_paid_again(log):
     assert third.usage["calls"] == 2
 
 
+def test_a_higher_ceiling_asks_a_runaway_segment_again_and_keeps_the_others(log):
+    from hune.extractors.bedrock import BedrockExtractor
+    from test_components import converse
+
+    log.write([(DAY, ARRIVES, "alice")])
+    log.restart(BedrockExtractor("m", client=converse(stop="max_tokens"), max_tokens=100))
+    log.facts()
+    same = BedrockExtractor("m", client=converse(), max_tokens=100)
+    log.restart(same)
+    log.facts()
+    assert same.usage["calls"] == 0
+    higher = BedrockExtractor("m", client=converse(), max_tokens=200)
+    log.restart(higher)
+    log.facts()
+    assert (higher.usage["calls"], log.view().runaway) == (1, 0)
+    lower = BedrockExtractor("m", client=converse(), max_tokens=50)  # the answer is kept now
+    log.restart(lower)
+    log.facts()
+    assert lower.usage["calls"] == 0
+
+
+def test_a_normal_extraction_is_kept_whatever_the_ceiling(log):
+    from hune.extractors.bedrock import BedrockExtractor
+    from test_components import converse
+
+    log.write([(DAY, ARRIVES, "alice")])
+    log.restart(BedrockExtractor("m", client=converse(), max_tokens=100))
+    log.facts()
+    other = BedrockExtractor("m", client=converse(), max_tokens=9000)
+    log.restart(other)
+    log.facts()
+    assert other.usage["calls"] == 0
+
+
 def test_another_model_does_not_reuse_the_extractions_of_the_first(log):
     log.write([(DAY, ARRIVES, "alice")])
     log.restart(Paid())

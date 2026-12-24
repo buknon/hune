@@ -179,8 +179,14 @@ class Pipeline:
         return [claim.model_copy(update=stamp) for claim in claims]
 
     def _runaway_kept(self, name: str) -> bool:
-        """A runaway is kept like any other extraction."""
-        return f"{name}.runaway" in (self._kept or {})
+        """A runaway is kept for the ceiling it ran at; a higher ceiling asks again."""
+        kept = (self._kept or {}).get(f"{name}.runaway")
+        if kept is None:
+            return False
+        try:
+            return int(kept) >= getattr(self.extractor, "max_tokens", 0)
+        except ValueError:
+            return False  # a damaged marker is extracted again
 
     def _drafts(self, segment: Segment, raw: RawItem) -> list[Draft]:
         """Extract once per distinct segment: an edited document only pays for its new lines."""
@@ -212,7 +218,7 @@ class Pipeline:
             except Runaway as error:
                 self.runaway += 1
                 if self.extractor.costly:
-                    self.files.write(f"{name}.runaway", "")
+                    self.files.write(f"{name}.runaway", str(error.ceiling))
                 self._drafts_of[key] = []
                 return []
             except Exception as error:

@@ -116,7 +116,8 @@ It needs the `aws` extra (`pip install "hune[aws]"`) and AWS credentials allowed
 - `max_calls` is a ceiling per run. Beyond it, the remaining text waits for the next run.
 - `max_tokens` counts the thinking of the model. Ergo-1.0 needs 8192 at least. A call that still
   stops on it is counted in `usage["runaway"]`, gets no draft and is named in the digest. It is not
-  paid for again until the model, the prompt or the schema changes (ADR 0010).
+  paid for again until the model, the prompt or the schema changes, or
+  `max_tokens` is raised (ADR 0010).
 - `effort` (`low`, `medium`, `high`) sets how much the model thinks before it answers, on the models
   that take it (recent Claude models do, and think by default). Ergo accepts it and it changes
   nothing: leave it unset.
