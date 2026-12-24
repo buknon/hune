@@ -21,7 +21,7 @@ variable "subject" {
 }
 
 variable "region" {
-  description = "Where everything runs, and where the US inference profile is called from (ADR 0008). One of the regions of that profile."
+  description = "Where everything runs, and where the US inference profile is called from (ADR 0008). The profile also routes to us-west-1, but that region is not a place to call it from here: it stays out until it is checked (ADR 0010)."
   type        = string
   default     = "us-east-1"
 
@@ -32,9 +32,36 @@ variable "region" {
 }
 
 variable "model" {
-  description = "The only model the function may call, through its US inference profile."
+  description = "The only model the function may call, through its US inference profile. The model id without the `us.` prefix, as `aws bedrock list-foundation-models` gives it."
   type        = string
-  default     = "anthropic.claude-haiku-4-5-20251001-v1:0"
+  default     = "amazon.ergo-1.0"
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]+\\.[a-z0-9][a-z0-9.-]*(:[0-9]+)?$", var.model)) && !can(regex("^(us|eu|apac|global)\\.", var.model))
+    error_message = "Give a Bedrock model id such as amazon.ergo-1.0, without the us. prefix of the profile, and without any * or ARN."
+  }
+}
+
+variable "model_regions" {
+  description = "The regions the US inference profile of the model routes to: the function may call the model in each of them. Check with `aws bedrock get-inference-profile`."
+  type        = list(string)
+  # shortcut: written by hand, re-check it when the model changes or AWS changes the profile.
+  default = ["us-east-1", "us-east-2", "us-west-1", "us-west-2"] # Ergo-1.0
+
+  validation {
+    condition     = length(var.model_regions) > 0 && alltrue([for r in var.model_regions : contains(["us-east-1", "us-east-2", "us-west-1", "us-west-2"], r)])
+    error_message = "A US inference profile only routes to us-east-1, us-east-2, us-west-1 or us-west-2, all allowed by the region-deny SCP."
+  }
+
+  validation {
+    condition     = length(distinct(var.model_regions)) == length(var.model_regions)
+    error_message = "Each region of the profile is listed once."
+  }
+
+  validation {
+    condition     = contains(var.model_regions, var.region)
+    error_message = "The region the function calls the profile from must be one of the regions of the profile."
+  }
 }
 
 variable "budget_usd" {

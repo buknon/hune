@@ -25,7 +25,7 @@ from hune.core.contracts import (
 )
 from hune.core.files import Files
 from hune.core.journal import Collection, Journal, SourceReport
-from hune.core.ports import Connector, DomainPack, Draft, Extractor, Postponed
+from hune.core.ports import Connector, DomainPack, Draft, Extractor, Postponed, Runaway
 from hune.core.raw_store import RawStore
 from hune.core.reconcile import compare, reconcile
 
@@ -59,6 +59,7 @@ class Pipeline:
         self.rejected: Counter[str] = Counter()
         self.quarantined: dict[str, Quarantined] = {}
         self.postponed = 0
+        self.runaway = 0  # segments whose extraction ran away, kept or new
         self._clock = clock
         self._claims_of: dict[tuple[str, str, str], list[Claim]] = {}
         self._drafts_of: dict[str, list[Draft]] = {}
@@ -130,6 +131,7 @@ class Pipeline:
             silent_sources=collection.silent if collection else (),
             quarantined=tuple(self.quarantined.values()),
             postponed=self.postponed,
+            runaway=self.runaway,
             documents=self._documents,
             facts=len(after),
             rejected=sum(self.rejected.values()),
@@ -176,6 +178,16 @@ class Pipeline:
         stamp = {"credit": raw.credit, "tentative": raw.tentative}
         return [claim.model_copy(update=stamp) for claim in claims]
 
+    def _runaway_kept(self, name: str) -> bool:
+        """A runaway is kept for the ceiling it ran at; a higher ceiling asks again."""
+        kept = (self._kept or {}).get(f"{name}.runaway")
+        if kept is None:
+            return False
+        try:
+            return int(kept) >= getattr(self.extractor, "max_tokens", 0)
+        except ValueError:
+            return False  # a damaged marker is extracted again
+
     def _drafts(self, segment: Segment, raw: RawItem) -> list[Draft]:
         """Extract once per distinct segment: an edited document only pays for its new lines."""
         schema = json.dumps(dict(self.pack.schema), sort_keys=True)
@@ -187,6 +199,10 @@ class Pipeline:
         if self.extractor.costly:
             if self._kept is None:  # read once per run
                 self._kept = self.files.read_many(self.files.keys("extractions/"))
+            if name not in self._kept and self._runaway_kept(name):
+                self.runaway += 1
+                self._drafts_of[key] = []
+                return []
             if name in self._kept:
                 try:
                     drafts = [Draft.model_validate(d) for d in json.loads(self._kept[name])]
@@ -197,6 +213,12 @@ class Pipeline:
                 drafts = self.extractor.extract(segment, self.pack)
             except Postponed:
                 self.postponed += 1
+                self._drafts_of[key] = []
+                return []
+            except Runaway as error:
+                self.runaway += 1
+                if self.extractor.costly:
+                    self.files.write(f"{name}.runaway", str(error.ceiling))
                 self._drafts_of[key] = []
                 return []
             except Exception as error:

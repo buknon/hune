@@ -52,13 +52,16 @@ sources:
       name: FAA
 
 # Extraction by a model on Amazon Bedrock. `max_calls` is a ceiling per run: beyond it, the
-# remaining text waits for the next run, and the digest says so. Do not set `effort` here: Claude
-# Haiku 4.5 does not take that parameter (ADR 0008, amendment).
+# remaining text waits for the next run, and the digest says so. Do not set `effort` here: Ergo
+# accepts it but it changes nothing (ADR 0010). `max_tokens` counts the model's reasoning: 8192 is
+# the floor the Ergo model card gives, the measured median is about 250 tokens, and a call that
+# still runs away is cut there, counted and kept empty by the extractor.
 extractor:
   use: hune.extractors.bedrock:BedrockExtractor
   with:
-    model_id: us.anthropic.claude-haiku-4-5-20251001-v1:0
+    model_id: us.amazon.ergo-1.0
     region: us-east-1
+    max_tokens: 8192
     max_calls: 120
 
 renderer:

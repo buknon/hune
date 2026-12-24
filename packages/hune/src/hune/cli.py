@@ -148,6 +148,7 @@ def execute(
         "rejected": dict(pipeline.rejected),
         "set_aside": [q.model_dump() for q in pipeline.quarantined.values()],
         "postponed": pipeline.postponed,
+        "runaway": pipeline.runaway,
         "extractor": getattr(pipeline.extractor, "usage", {}),
         "seconds": round(time.monotonic() - started, 1),
         "result": "partial" if partial else "complete",

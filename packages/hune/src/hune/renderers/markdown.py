@@ -112,6 +112,11 @@ class MarkdownRenderer:
                 f"Attention, {view.postponed} passage(s) non analysé(s) : le plafond d'appels au "
                 "modèle est atteint, la suite à la prochaine exécution."
             )
+        if view.runaway:
+            warnings.append(
+                f"Attention, {view.runaway} passage(s) non analysé(s) : le modèle n'a pas abouti "
+                "dans la limite de sa réponse. Ce n'est pas une absence de nouvelles."
+            )
         if view.collected_at and view.until - view.collected_at > STALE_AFTER:
             warnings.append(
                 f"Attention, la dernière collecte date du {self._moment(view.collected_at)}."
