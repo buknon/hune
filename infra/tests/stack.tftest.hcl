@@ -210,6 +210,54 @@ run "the_region_of_the_call_is_one_of_the_regions_of_the_profile" {
   expect_failures = [var.model_regions]
 }
 
+run "the_regions_of_the_profile_are_not_empty" {
+  command = plan
+
+  variables {
+    model_regions = []
+  }
+
+  expect_failures = [var.model_regions]
+}
+
+run "the_regions_of_the_profile_are_listed_once" {
+  command = plan
+
+  variables {
+    model_regions = ["us-east-1", "us-east-1", "us-west-2"]
+  }
+
+  expect_failures = [var.model_regions]
+}
+
+run "the_model_is_a_bedrock_model_id" {
+  command = plan
+
+  variables {
+    model = "us.amazon.ergo-1.0"
+  }
+
+  expect_failures = [var.model]
+}
+
+run "a_versioned_model_id_is_accepted" {
+  command = plan
+
+  variables {
+    model = "anthropic.claude-haiku-4-5-20251001-v1:0"
+  }
+}
+
+run "the_model_is_not_a_wildcard_or_an_arn" {
+  command = plan
+
+  variables {
+    model = "*"
+  }
+
+  expect_failures = [var.model]
+}
+
 run "a_failure_and_a_missing_run_both_send_a_mail" {
   command = apply
 

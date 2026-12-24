@@ -44,7 +44,7 @@ Merge a pull request into `main`. CodeBuild then runs `scripts/check.sh`, builds
 | `budget_usd` | monthly budget of the whole account, with a mail at 80 % of the actual spend, and a second when the forecast passes 100 % | `bootstrap/`, none by default |
 | `subject`, `region` | name the resources, and where they run | `bootstrap/`, same values as its own |
 | `permissions_boundary_arn` | policy that caps every role created here | `bootstrap/` |
-| `model` | the model, `amazon.ergo-1.0` by default (ADR 0010) | `variables.tf` |
+| `model` | the model id, `amazon.ergo-1.0` by default, without the `us.` prefix (ADR 0010) | `variables.tf` |
 | `model_regions` | the regions of its US profile, where the function may call it | `variables.tf` |
 | `pipeline` | `pipelines/live.yaml` (rules) or `pipelines/live-bedrock.yaml` (model) | the default in `variables.tf`: change it in a pull request |
 

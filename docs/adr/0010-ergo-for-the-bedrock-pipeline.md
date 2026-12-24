@@ -65,7 +65,13 @@ input, 3.30 output, per million tokens; cache write 1.375, cache read 0.033):
 4. **The function may call Ergo in the four regions of its profile.** The profile routes to us-east-1,
    us-east-2, us-west-1 and us-west-2, all allowed by the region-deny SCP (ADR 0008, second
    amendment). `infra/main.tf` builds the model ARNs from a new variable `model_regions`, checked by a
-   validation: only those four regions, and the region of the call among them.
+   validation: only those four regions, each listed once, and the region of the call among them.
+   `var.model` must look like a Bedrock model id (no `us.` prefix, no `*`, no ARN). The region of the
+   stack (`var.region`) stays limited to us-east-1, us-east-2 and us-west-2: us-west-1 is a region the
+   profile routes to, and nothing here shows that it is a region to call the profile from, so it is not
+   allowed until someone checks. The list of four regions was taken from the profile
+   (`aws bedrock get-inference-profile`) when this ADR was written, but the command output and the date
+   were not recorded. Check it again before relying on it, and when the model changes.
 5. **The deployed pipeline does not change.** `pipelines/live.yaml` stays the default of
    `HUNE_PIPELINE`. Switching it to a model is a separate decision of the owner.
 
