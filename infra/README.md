@@ -23,11 +23,12 @@ The state bucket, the CodeBuild project and its rights are created once by
 1. An AWS account, ideally dedicated to Hune.
 2. The steps of [`bootstrap/README.md`](../bootstrap/README.md), in order: protection of `main`, the
    state bucket, the GitHub connection, the CodeBuild project. They are done once, by a person.
-3. Only if you use the model: call Claude Haiku 4.5 once in the Bedrock console of us-east-1, with
-   an administrator, through its US inference profile (`us.anthropic.claude-haiku-4-5-20251001-v1:0`;
-   the global profile is denied by the region-deny SCP of the organisation, ADR 0008). Anthropic asks first-time users of this model for their use case (a form in
-   the console, once per account or organization), and the first call subscribes the account to the
-   model. The role of the function is not allowed to do either.
+3. Only if you use the model: it is Amazon Ergo-1.0, called through its US inference profile
+   (`us.amazon.ergo-1.0`, which routes to us-east-1, us-east-2, us-west-1 and us-west-2, the
+   `model_regions` variable; the global profile is denied by the region-deny SCP of the organisation,
+   ADR 0008). The measurement of ADR 0010 called it from us-east-1 with no prior subscription step.
+   If a first call is refused, make one in the Bedrock console with an administrator: the role of the
+   function is not allowed to subscribe.
 
 ## Deploy
 
@@ -43,6 +44,8 @@ Merge a pull request into `main`. CodeBuild then runs `scripts/check.sh`, builds
 | `budget_usd` | monthly budget of the whole account, with a mail at 80 % of the actual spend, and a second when the forecast passes 100 % | `bootstrap/`, none by default |
 | `subject`, `region` | name the resources, and where they run | `bootstrap/`, same values as its own |
 | `permissions_boundary_arn` | policy that caps every role created here | `bootstrap/` |
+| `model` | the model, `amazon.ergo-1.0` by default (ADR 0010) | `variables.tf` |
+| `model_regions` | the regions of its US profile, where the function may call it | `variables.tf` |
 | `pipeline` | `pipelines/live.yaml` (rules) or `pipelines/live-bedrock.yaml` (model) | the default in `variables.tf`: change it in a pull request |
 
 Then confirm the subscription that SNS sends to `email`: without it, no digest and no alarm arrive.

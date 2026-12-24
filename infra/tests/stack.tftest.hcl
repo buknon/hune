@@ -152,14 +152,15 @@ run "the_function_can_call_one_model_through_one_profile" {
       for s in jsondecode(aws_iam_role_policy.run.policy).Statement :
       s.Resource if s.Action == "bedrock:InvokeModel"
       ] == [
-      "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0",
+      "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.amazon.ergo-1.0",
       [
-        "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
-        "arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
-        "arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
+        "arn:aws:bedrock:us-east-1::foundation-model/amazon.ergo-1.0",
+        "arn:aws:bedrock:us-east-2::foundation-model/amazon.ergo-1.0",
+        "arn:aws:bedrock:us-west-1::foundation-model/amazon.ergo-1.0",
+        "arn:aws:bedrock:us-west-2::foundation-model/amazon.ergo-1.0",
       ],
     ]
-    error_message = "The function must only reach Claude Haiku 4.5, through its US profile and the three regions of it."
+    error_message = "The function must only reach Amazon Ergo-1.0, through its US profile and the four regions of it."
   }
 
   assert {
@@ -174,7 +175,7 @@ run "the_function_can_call_one_model_through_one_profile" {
     condition = [
       for s in jsondecode(aws_iam_role_policy.run.policy).Statement :
       s.Condition.StringEquals["bedrock:InferenceProfileArn"] if s.Action == "bedrock:InvokeModel" && s.Sid == "CallTheModelInTheProfile"
-    ] == ["arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0"]
+    ] == ["arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.amazon.ergo-1.0"]
     error_message = "The model must only be reachable through this profile."
   }
 }
@@ -187,6 +188,26 @@ run "the_region_must_be_one_of_the_profile" {
   }
 
   expect_failures = [var.region]
+}
+
+run "the_regions_of_the_profile_are_checked" {
+  command = plan
+
+  variables {
+    model_regions = ["us-east-1", "eu-west-1"]
+  }
+
+  expect_failures = [var.model_regions]
+}
+
+run "the_region_of_the_call_is_one_of_the_regions_of_the_profile" {
+  command = plan
+
+  variables {
+    model_regions = ["us-east-2", "us-west-2"]
+  }
+
+  expect_failures = [var.model_regions]
 }
 
 run "a_failure_and_a_missing_run_both_send_a_mail" {

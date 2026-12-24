@@ -34,7 +34,24 @@ variable "region" {
 variable "model" {
   description = "The only model the function may call, through its US inference profile."
   type        = string
-  default     = "anthropic.claude-haiku-4-5-20251001-v1:0"
+  default     = "amazon.ergo-1.0"
+}
+
+variable "model_regions" {
+  description = "The regions the US inference profile of the model routes to: the function may call the model in each of them. Check with `aws bedrock get-inference-profile`."
+  type        = list(string)
+  # shortcut: written by hand, re-check it when the model changes or AWS changes the profile.
+  default = ["us-east-1", "us-east-2", "us-west-1", "us-west-2"] # Ergo-1.0; Haiku 4.5 had no us-west-1
+
+  validation {
+    condition     = length(var.model_regions) > 0 && alltrue([for r in var.model_regions : contains(["us-east-1", "us-east-2", "us-west-1", "us-west-2"], r)])
+    error_message = "A US inference profile only routes to us-east-1, us-east-2, us-west-1 or us-west-2, all allowed by the region-deny SCP."
+  }
+
+  validation {
+    condition     = contains(var.model_regions, var.region)
+    error_message = "The region the function calls the profile from must be one of the regions of the profile."
+  }
 }
 
 variable "budget_usd" {
