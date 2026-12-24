@@ -320,9 +320,31 @@ run "only_the_roles_of_the_stack_can_be_managed_in_iam" {
     condition = alltrue([
       for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement :
       try(s.Condition.StringEquals["iam:PermissionsBoundary"], "") == aws_iam_policy.boundary.arn
-      if s.Effect == "Allow" && anytrue([for a in flatten([s.Action]) : contains(["iam:CreateRole", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:UpdateAssumeRolePolicy", "iam:DeleteRole", "iam:TagRole", "iam:UntagRole"], a)])
+      if s.Effect == "Allow" && anytrue([for a in flatten([s.Action]) : contains(["iam:CreateRole", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:UpdateAssumeRolePolicy", "iam:DeleteRole"], a)])
     ])
-    error_message = "Every right that changes a role must require the boundary."
+    error_message = "Every right that changes a role, but its tags, must require the boundary."
+  }
+
+  # iam:PermissionsBoundary is no request key of TagRole: a condition on it refuses every call,
+  # including the tags given to CreateRole. The scope is the one of CreateRole, and nothing more.
+  assert {
+    condition = [
+      for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement :
+      "${join(",", sort(s.Action))} ${s.Resource} ${can(s.Condition) ? "conditional" : "unconditional"}"
+      if s.Effect == "Allow" && anytrue([for a in flatten([s.Action]) : contains(["iam:TagRole", "iam:UntagRole"], a)])
+    ] == ["iam:TagRole,iam:UntagRole arn:aws:iam::123456789012:role/hune-starship-* unconditional"]
+    error_message = "TagRole and UntagRole must be allowed in one statement, on hune-starship-* only, with no condition."
+  }
+
+  # Not on the role of the deployment, nor on the boundary, nor on any role outside hune-<subject>-*:
+  # the pattern does not match them, and the explicit denial covers the role of the deployment.
+  assert {
+    condition = (
+      !startswith("arn:aws:iam::123456789012:role/hune-deploy", trimsuffix("arn:aws:iam::123456789012:role/hune-starship-*", "*"))
+      && contains(flatten([for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement : s.Resource if s.Sid == "NeverChangeItsOwnRights"]), "arn:aws:iam::123456789012:role/hune-deploy")
+      && contains(flatten([for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement : s.Action if s.Sid == "NeverChangeItsOwnRights"]), "iam:*Role*")
+    )
+    error_message = "The deployment must not be able to tag its own role."
   }
 
   assert {

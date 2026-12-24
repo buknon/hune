@@ -112,16 +112,19 @@ sim() { aws iam simulate-custom-policy --policy-input-list file:///tmp/deploy-po
   --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output text "$@"; }
 
 # Allowed: a role of the stack, with the boundary
-sim --action-names iam:CreateRole iam:PutRolePolicy iam:TagRole iam:UpdateAssumeRolePolicy iam:DeleteRole \
+sim --action-names iam:CreateRole iam:PutRolePolicy iam:UpdateAssumeRolePolicy iam:DeleteRole \
   --resource-arns "arn:aws:iam::$ACCOUNT:role/hune-starship-run" \
   --context-entries "ContextKeyName=iam:PermissionsBoundary,ContextKeyValues=$BOUNDARY,ContextKeyType=string"
 
+# Allowed: its tags, with no boundary to give (the key does not exist for TagRole)
+sim --action-names iam:TagRole iam:UntagRole --resource-arns "arn:aws:iam::$ACCOUNT:role/hune-starship-run"
+
 # Refused (implicitDeny): the same, without the boundary
-sim --action-names iam:CreateRole iam:PutRolePolicy iam:TagRole iam:UpdateAssumeRolePolicy iam:DeleteRole \
+sim --action-names iam:CreateRole iam:PutRolePolicy iam:UpdateAssumeRolePolicy iam:DeleteRole \
   --resource-arns "arn:aws:iam::$ACCOUNT:role/hune-starship-run"
 
 # Refused: its own role, the boundary, any other role, the lifting of a boundary
-sim --action-names iam:PutRolePolicy iam:DeleteRole --resource-arns "arn:aws:iam::$ACCOUNT:role/hune-deploy" \
+sim --action-names iam:PutRolePolicy iam:DeleteRole iam:TagRole --resource-arns "arn:aws:iam::$ACCOUNT:role/hune-deploy" \
   --context-entries "ContextKeyName=iam:PermissionsBoundary,ContextKeyValues=$BOUNDARY,ContextKeyType=string"
 sim --action-names iam:PutRolePermissionsBoundary iam:DeleteRolePermissionsBoundary \
   --resource-arns "arn:aws:iam::$ACCOUNT:role/hune-starship-run"
@@ -139,10 +142,17 @@ sim --action-names iam:PassRole --resource-arns "arn:aws:iam::$ACCOUNT:role/hune
 
 Read each decision: `allowed` where the comment says allowed, `implicitDeny` or `explicitDeny`
 where it says refused. Delete `/tmp/deploy-policy.json` afterwards. What the simulator cannot say:
-whether IAM fills `iam:PermissionsBoundary` at run time for `TagRole`, `UpdateAssumeRolePolicy` and
-`DeleteRole` (it uses the value you give it). If the first build fails with `AccessDenied` on one of
-these actions, remove its boundary condition in `iam.tf`, apply this folder again, and note it in the
-ADR.
+whether IAM fills `iam:PermissionsBoundary` at run time for `UpdateAssumeRolePolicy` and `DeleteRole`
+(it uses the value you give it). If a build fails with `AccessDenied` on one of these actions, remove
+its boundary condition in `iam.tf`, apply this folder again, and note it in the ADR.
+
+`TagRole` and `UntagRole` carry no boundary condition, on purpose. `iam:PermissionsBoundary` is not a
+request key of `TagRole`, so a condition on it refuses every call, and `CreateRole` with `tags` needs
+`TagRole` on a role that does not exist yet. The first deployment failed on this. The rule is the scope
+of `CreateRole` and nothing more: `role/hune-<subject>-*`, so not `hune-deploy`, not the boundary, not
+a role of another name; the denial on `iam:*Role*` still covers `hune-deploy`. Tags give no right in
+this account as long as no policy reads `aws:PrincipalTag` or `aws:ResourceTag`: check this again
+before writing one.
 
 ## Step 5: move the state of the bootstrap to its bucket
 
@@ -193,7 +203,8 @@ by default). Regional rights carry `aws:RequestedRegion` = the region (`us-east-
 | CloudWatch alarms | `PutMetricAlarm`, `DeleteAlarms`, `ListTagsForResource`, `Tag/UntagResource` | `alarm:hune-<subject>*` |
 | CloudWatch alarms | `DescribeAlarms` | `*` (see "Limits") |
 | Budgets | `ViewBudget`, `ModifyBudget`, `ListTagsForResource`, `Tag/UntagResource` | `budget/hune-<subject>*` |
-| IAM | `CreateRole`, `PutRolePolicy`, `DeleteRolePolicy`, `UpdateAssumeRolePolicy`, `DeleteRole`, `TagRole`, `UntagRole`, only if the role carries `hune-boundary` | `role/hune-<subject>-*` |
+| IAM | `CreateRole`, `PutRolePolicy`, `DeleteRolePolicy`, `UpdateAssumeRolePolicy`, `DeleteRole`, only if the role carries `hune-boundary` | `role/hune-<subject>-*` |
+| IAM | `TagRole`, `UntagRole`, with no condition (see below) | `role/hune-<subject>-*` |
 | IAM | `GetRole`, `GetRolePolicy`, `ListRolePolicies`, `ListAttachedRolePolicies`, `ListInstanceProfilesForRole`, `ListRoleTags` | `role/hune-<subject>-*` |
 | IAM | `PassRole`, only to `lambda.amazonaws.com` and `scheduler.amazonaws.com` | `role/hune-<subject>-*` |
 | CodeConnections | `GetConnection`, `GetConnectionToken`, `UseConnection` | the `hune-github` connection |

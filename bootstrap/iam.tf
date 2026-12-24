@@ -280,12 +280,21 @@ resource "aws_iam_role_policy" "deploy" {
         Effect = "Allow"
         Action = [
           "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:UpdateAssumeRolePolicy", "iam:DeleteRole",
-          "iam:TagRole", "iam:UntagRole",
         ]
         Resource = "arn:aws:iam::${local.account}:role/${local.app}-*"
         Condition = {
           StringEquals = { "iam:PermissionsBoundary" = local.boundary_arn }
         }
+      },
+      {
+        # No boundary condition: iam:PermissionsBoundary is not a request key of TagRole, so a
+        # condition on it would always refuse (the first build failed on it). The scope is the same
+        # as CreateRole's: the roles hune-<subject>-*. Tags carry no right here: no policy of the
+        # account reads them (no aws:PrincipalTag, no aws:ResourceTag).
+        Sid      = "TagRolesOfTheStack"
+        Effect   = "Allow"
+        Action   = ["iam:TagRole", "iam:UntagRole"]
+        Resource = "arn:aws:iam::${local.account}:role/${local.app}-*"
       },
       {
         Sid    = "ManageRoles"
