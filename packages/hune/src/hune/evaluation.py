@@ -20,6 +20,12 @@ class Score:
     found: int = 0
     missed: list[str] = field(default_factory=list)
     wrong: list[str] = field(default_factory=list)
+    # Superset reading: a draft is right when it carries all the expected attributes, extras
+    # tolerated. Counts only, the lists above describe the strict reading.
+    superset_right: int = 0
+    superset_wrong: int = 0
+    superset_found: int = 0
+    superset_missed: int = 0
 
     @property
     def precision(self) -> float:
@@ -31,11 +37,25 @@ class Score:
         expected = self.found + len(self.missed)
         return self.found / expected if expected else 1.0
 
+    @property
+    def superset_precision(self) -> float:
+        returned = self.superset_right + self.superset_wrong
+        return self.superset_right / returned if returned else 1.0
+
+    @property
+    def superset_recall(self) -> float:
+        expected = self.superset_found + self.superset_missed
+        return self.superset_found / expected if expected else 1.0
+
     def report(self) -> str:
         lines = [
             f"segments  {self.segments}",
             f"precision {self.precision:.0%} ({self.found} right, {len(self.wrong)} wrong)",
             f"recall    {self.recall:.0%} ({self.found} found, {len(self.missed)} missed)",
+            f"superset precision {self.superset_precision:.0%} "
+            f"({self.superset_right} right, {self.superset_wrong} wrong)",
+            f"superset recall    {self.superset_recall:.0%} "
+            f"({self.superset_found} found, {self.superset_missed} missed)",
         ]
         lines += [f"  missed: {m}" for m in self.missed]
         lines += [f"  wrong:  {w}" for w in self.wrong]
@@ -66,12 +86,23 @@ def evaluate(extractor: Extractor, pack: DomainPack, golden: Path) -> Score:
         score.found += len(actual & expected)
         score.missed += [f"{_show(k)} <- {case['text']}" for k in expected - actual]
         score.wrong += [f"{_show(k)} <- {case['text']}" for k in actual - expected]
+        right = [a for a in actual if any(_covers(a, e) for e in expected)]
+        found = [e for e in expected if any(_covers(a, e) for a in actual)]
+        score.superset_right += len(right)
+        score.superset_wrong += len(actual) - len(right)
+        score.superset_found += len(found)
+        score.superset_missed += len(expected) - len(found)
     return score
 
 
 def _key(claim: Claim) -> Key:
     day = claim.when.at.date().isoformat()
     return claim.type, claim.entity, claim.status, day, frozenset(claim.attributes.items())
+
+
+def _covers(actual: Key, expected: Key) -> bool:
+    """Same type, entity, status and date, and every expected attribute present."""
+    return actual[:4] == expected[:4] and expected[4] <= actual[4]
 
 
 def _expected(entry: dict, default_day: date) -> Key:

@@ -85,20 +85,55 @@ They are in `src/hune_starship`.
 
 ## Scores
 
+Extraction is scored against two annotated files: `evaluation/golden.yaml` (65 segments, 32
+expected facts, used to write the rules and the prompt) and `evaluation/golden_unseen.yaml` (38
+segments, 20 expected facts, written afterwards). Precision and recall are strict: a draft is right
+only when type, entity, status, date and every attribute match. The superset columns accept extra
+attributes and are shown only where they differ from the strict ones.
+
+| Extractor | Prompt | File | Precision | Recall | Superset P / R |
+|---|---|---|---|---|---|
+| Rules (`pipelines/live.yaml`) | n/a | `golden_unseen` | 91 % | 50 % | same |
+| Rules (`pipelines/live.yaml`) | n/a | `golden` | 100 % | 97 % | same |
+| Claude Haiku 4.5, US profile (`pipelines/live-bedrock.yaml`) | v1 (main before PR #8) | `golden_unseen` | 46 % | 65 % | 57 % / 80 % |
+| Claude Haiku 4.5, US profile | v1 | `golden` | 50 % | 69 % | 55 % / 75 % |
+| Claude Haiku 4.5, US profile | v3 (PR #8 as opened) | `golden_unseen` | 77 % | 85 % | same |
+| Claude Haiku 4.5, US profile | v3 | `golden` | 74 % | 81 % | same |
+| Claude Haiku 4.5, US profile | v3, second run on 2026-12-24 | `golden_unseen` | 77 % | 85 % | same |
+| Claude Haiku 4.5, US profile | v3, second run on 2026-12-24 | `golden` | 63 % | 69 % | same |
+| Claude Haiku 4.5, US profile | v4 (review fixes) | `golden_unseen` | 75 % | 90 % | same |
+| Claude Haiku 4.5, US profile | v4 | `golden` | 79 % | 81 % | same |
+
+Read the table with these limits:
+
+- One run per cell. A run changes by about plus or minus 2 drafts from one try to the next, so
+  differences under about 5 points are noise. `golden` moves more: two runs of the same v3 prompt
+  gave 74 % / 81 % and 63 % / 69 %.
+- The v3 and v4 prompts were written while reading the errors on both files. The `golden_unseen`
+  gain is therefore an upper bound, not a measure on text nobody has looked at. `golden` is also the
+  file the rules were written on.
+- v1 to v3 changed the prompt and made claims type-aware (attributes the type does not own are
+  dropped), which is why the superset columns equal the strict ones from v3 on.
+- v4 is the second wording tried after the review. The first one (without the road delay date
+  rule) scored 65 % / 75 % and 71 % / 85 % on `golden_unseen` in two runs, 74 % / 78 % and
+  67 % / 75 % on `golden`. The table shows the second one, the better of the two. Expect a rerun to
+  land a few points lower.
+- The rules were fixed once after reading their errors on `golden_unseen` (59 % precision before).
+- These files measure extraction only: publishers, merging, labels and digest lines are covered by
+  the tests, not by a score.
+
+Measured on 2026-12-24. To reproduce (from `packages/hune-starship`, with AWS credentials for Bedrock
+in `us-east-1`):
+
 ```bash
-uv run hune eval pipelines/example.yaml evaluation/golden.yaml
-uv run hune eval pipelines/example.yaml evaluation/golden_unseen.yaml
+uv run --extra aws --all-packages hune eval pipelines/live.yaml evaluation/golden_unseen.yaml
+uv run --extra aws --all-packages hune eval pipelines/live.yaml evaluation/golden.yaml
+uv run --extra aws --all-packages hune eval pipelines/live-bedrock.yaml evaluation/golden_unseen.yaml
+uv run --extra aws --all-packages hune eval pipelines/live-bedrock.yaml evaluation/golden.yaml
 ```
 
-| Annotated file | Lines | Rules: precision | Rules: recall |
-|---|---|---|---|
-| `golden.yaml`, used to write the rules | 65 | 100 % | 97 % |
-| `golden_unseen.yaml`, written afterwards | 38 | 91 % (59 % before one fix) | 50 % |
-
-Trust the second line, with care: one rule was fixed after reading its errors, so it is no longer
-fully unseen. The rules are an offline baseline, not the target. The LLM extractor has not been
-scored yet. These files measure extraction only: publishers, merging, labels and digest lines are
-covered by the tests, not by a score.
+The first two lines need `HUNE_CONTACT` set to your address. `pipelines/example.yaml` gives the same
+rules scores without it.
 
 ## Known limits
 

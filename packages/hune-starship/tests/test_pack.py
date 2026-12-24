@@ -109,7 +109,7 @@ def normalise(pack, draft, text, day=9):
         ({"attributes": {"engines": 6}}, True),
         ({"attributes": {"engines": 33}}, False),  # a number the text does not give
         ({"attributes": {"engines": "six"}}, False),
-        ({"attributes": {"outcome": "glorious"}}, False),
+        ({"type": "catch", "attributes": {"outcome": "glorious"}}, False),
         ({"attributes": {"mood": "tense"}}, False),
         ({"attributes": {"location": "the Moon"}}, True),  # unknown place: dropped, claim kept
     ],
@@ -121,6 +121,37 @@ def test_a_draft_cannot_bring_what_the_text_does_not_say(pack, fields, accepted)
     assert (claim is not None) == accepted
     if claim is not None:
         assert "location" not in claim.attributes or claim.attributes["location"] == "masseys"
+
+
+@pytest.mark.parametrize(
+    ("kind", "text", "given", "kept"),
+    [
+        # "third" is not a count: the cryo test stays, the count is dropped.
+        ("cryo_test", "S45 undergoes its third cryo test.", {"count": 3}, {}),
+        ("launch", "Flight 14 liftoff.", {"outcome": "success"}, {}),
+        ("deluge_test", "Two deluge tests at Pad 2.", {"count": 2}, {}),
+        (
+            "transport",
+            "S99 rolls to Pad 2.",
+            {"location": "Pad 2", "to_location": "Pad 2"},
+            {"to_location": "pad-2"},
+        ),
+        (
+            "payload_deploy",
+            "Flight 14: 24 satellites.",
+            {"count": 24, "outcome": "success"},
+            {"count": 24},
+        ),
+        ("catch", "S99 is caught.", {"outcome": "success", "count": 2}, {"outcome": "success"}),
+    ],
+)
+def test_a_claim_keeps_only_the_attributes_of_its_type(pack, kind, text, given, kept):
+    entity = {"launch": "Flight 14", "payload_deploy": "Flight 14", "deluge_test": "Pad 2"}.get(
+        kind, "S99" if "S99" in text else "S45"
+    )
+    claim = normalise(pack, Draft(type=kind, entity=entity, quote=text, attributes=given), text)
+    assert claim is not None
+    assert claim.attributes == kept
 
 
 def test_the_pack_version_follows_its_files(pack, monkeypatch, tmp_path):
