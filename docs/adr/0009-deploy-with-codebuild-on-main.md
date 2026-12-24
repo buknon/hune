@@ -44,7 +44,7 @@ delete the data bucket or its objects. The full table is in
 that change or delete a role are allowed only on roles that carry `hune-boundary`, and lifting a
 boundary is denied everywhere. The boundary holds the kinds of right that the function and the
 schedule use, with no delete and no IAM. It is wider than they are on one point: it allows
-`bedrock:InvokeModel` on any foundation model and on any global inference profile of the account. The
+`bedrock:InvokeModel` on any foundation model and on any US inference profile of the account. The
 one model is fixed by the inline policy in `infra/main.tf`, which a merge can change. So a change on
 `main` cannot give a role of the stack more kinds of right than these, but it can point the function
 at another model.

@@ -21,13 +21,18 @@ variable "subject" {
 }
 
 variable "region" {
-  description = "Where everything runs, and where the global inference profile is called from (ADR 0008)."
+  description = "Where everything runs, and where the US inference profile is called from (ADR 0008). One of the regions of that profile."
   type        = string
   default     = "us-east-1"
+
+  validation {
+    condition     = contains(["us-east-1", "us-east-2", "us-west-2"], var.region)
+    error_message = "The US inference profile of the model can only be called from us-east-1, us-east-2 or us-west-2."
+  }
 }
 
 variable "model" {
-  description = "The only model the function may call, through its global inference profile."
+  description = "The only model the function may call, through its US inference profile."
   type        = string
   default     = "anthropic.claude-haiku-4-5-20251001-v1:0"
 }

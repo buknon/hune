@@ -96,3 +96,37 @@ wildcard. Only the model id differs; `infra/variables.tf` and `live-bedrock.yaml
 - Lifecycle: the model card announces an end of life no sooner than 2026-10-16 and a legacy period of
   at least 6 months. Its lifecycle was Active on 2026-12-24. Check it before relying on it.
 - The pipeline deployed by default is still `pipelines/live.yaml` (rules, no model).
+
+## Amendment (2026-12-24, second): the US inference profile instead of the global one
+
+The first call from the owner's laptop, through `global.anthropic.claude-haiku-4-5-20251001-v1:0`, was
+refused with an explicit deny of a service control policy. The policy is the region deny of AWS Control
+Tower (statement `GRREGIONDENY`, policy `p-zxfs4ttu`, attached to the OU of the account). It denies
+every action outside seven regions (eu-central-1, eu-west-1, eu-west-3, us-east-1, us-east-2,
+us-west-1, us-west-2) and has no exception for Bedrock. A global profile makes Bedrock also check the
+model with no region in its ARN (`arn:aws:bedrock:::foundation-model/...`), for which
+`aws:RequestedRegion` is `unspecified`, a value that is not in the list
+([Global cross-Region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html)).
+
+Decision 5 is changed: the model is called through the US geographic profile,
+`us.anthropic.claude-haiku-4-5-20251001-v1:0`, from us-east-1. The profile routes to us-east-1,
+us-east-2 and us-west-2, all in the allowed list, so it needs no change of the SCP and no
+change in the management account.
+
+- The inline policy of the function has two statements: the profile in `var.region` (one of the three
+  regions, checked by a validation), and the model in each of the three regions, only when reached
+  through this profile (`bedrock:InferenceProfileArn`). The statement for the region-less model ARN is
+  gone. The boundary of `bootstrap/` allows `us.*` profiles instead of `global.*`: it must be applied
+  by a person before the deploy of this change.
+- Place of processing: the requests stay in us-east-1, us-east-2 and us-west-2. They no longer go
+  anywhere in the world, as the global profile allowed.
+- Price: AWS prices a geographic profile above the global one, by about 10 % according to the page
+  cited in decision 5. The figure for Haiku 4.5 is to check on the
+  [Bedrock pricing page](https://aws.amazon.com/bedrock/pricing/).
+- Not verified: only a real call from the owner (`hune eval` on `live-bedrock.yaml`) confirms that
+  the SCP no longer denies it.
+- To revisit, if global routing is ever wanted: with Control Tower, disable the landing-zone region
+  deny and enable the control `CT.MULTISERVICE.PV.1` on the OU, with the same allowed regions and an
+  exempted action `bedrock:InvokeModel` (ideally with exempted principals), as in
+  [Enable Amazon Bedrock cross-Region inference in multi-account environments](https://aws.amazon.com/blogs/machine-learning/enable-amazon-bedrock-cross-region-inference-in-multi-account-environments/).
+  An SCP managed by Control Tower must not be edited by hand.
