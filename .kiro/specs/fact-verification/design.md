@@ -152,6 +152,31 @@ French strings, exact (D6). `<names>` is the list of publishers, linked like the
 An update whose only visible change is a verdict that becomes `pending` or `unverifiable` is not
 shown: the rule "nothing the reader can see has changed" already covers it.
 
+### Two guards of `render` that hide a verdict today
+
+Read on `main` at `b373dbc`, `packages/hune/src/hune/renderers/markdown.py`. Both guards run
+before any place where a verdict could be printed, so the table above is not enough:
+
+1. Line 50, `if fact.kind == "event" and fact.status != "occurred" and day < today: continue`
+   ("a plan or a notice whose date has passed is no longer news"). An announced date that was missed
+   is exactly a planned event whose day has passed, and that is the case the judge of the announced
+   day contradicts (R5.3). The guard drops it, so R7.2 ("however old") fails for it. **Change:** the
+   guard does not apply when `fact.verification` is `contradicted`. A plan whose day has passed with
+   any other verdict is still skipped.
+2. Lines 61-62, `if before == now and previous.reliability == fact.reliability: continue`
+   ("nothing the reader can see has changed"). A verdict that moves to `confirmed` or `contradicted`
+   changes neither the sentence nor the reliability: Flight 12 is "success" before and after the FAA
+   statement. The guard drops it. **Change:** the guard does not apply when the verdict of `fact`
+   differs from the verdict of `previous` and the new one is `confirmed` or `contradicted`. A change
+   to or from `pending` and `unverifiable` stays covered by the guard, as the paragraph above says.
+
+The order of the branches then becomes: retracted; verdict `contradicted` (new, below); the text
+changed (the existing "Auparavant" correction); the reliability changed; the listing of the fact.
+The new `contradicted` branch comes **before** "the text changed", so that a fact whose text and
+verdict both changed is shown once, as `Contredit par`, and not twice. It applies to an `added`
+fact as well as an `updated` one (a fact first seen already contradicted), and to a fact older than
+`cutoff`: it is never counted among the "antérieurs", whatever its age.
+
 ## Starship, in `hune_starship`
 
 ### Evidence readers, `evidence.py` (*new*)

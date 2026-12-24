@@ -80,11 +80,21 @@
   - [ ] 4.1 `reconcile.compare`: a changed verdict is an update; a changed doubt or deadline is not
   - [ ] 4.2 `--evidence-until` on `facts`, `digest` and `run`; a digest asked with it is not archived
   - [ ] 4.3 `renderers/markdown.py`: the strings of the "Digest" table in `design.md`, and the two
-    counters in `FactView`
+    counters in `FactView`. Change the two guards of `render`, as "Two guards of `render`" in
+    `design.md` says: the skip of a non-occurred event whose day has passed (line 50 on `main`) does
+    not apply to a `contradicted` verdict; the skip of an unchanged sentence and reliability (lines
+    61-62) does not apply when the verdict changed to `confirmed` or `contradicted`; and a
+    `contradicted` branch is placed before the "Auparavant" branch
   - Tests: `test_a_new_confirmation_shows_on_the_line`,
     `test_a_contradiction_is_a_correction_however_old_the_fact`,
     `test_pending_and_unverifiable_are_not_printed`,
     `test_the_foot_counts_pending_and_doubtful_facts`,
+    `test_a_missed_announced_day_is_a_correction` (planned event, day in the past, verdict becomes
+    `contradicted`),
+    `test_a_verdict_alone_changing_is_shown` (an occurred event with the same sentence and
+    reliability, verdict becomes `confirmed`, then another with `contradicted`),
+    `test_a_plan_with_a_past_day_and_no_contradiction_is_still_skipped`,
+    `test_a_fact_whose_text_and_verdict_changed_is_shown_once`,
     `test_a_past_event_is_replayed_with_two_times` (command line)
   - _Requirements: R3.3, R7_
 

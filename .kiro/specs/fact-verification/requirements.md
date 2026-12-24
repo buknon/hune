@@ -98,9 +98,11 @@ fact, so that "two observers saw it" and "the FAA confirms it" stay different st
 1. WHEN new evidence arrives or a deadline passes, THE SYSTEM SHALL compute another verdict at the
    next run, without any stored state.
 2. WHEN a verdict becomes `contradicted`, THE SYSTEM SHALL show the fact under "Corrections" in the
-   next digest, however old the fact is.
+   next digest, however old the fact is. This holds for an announced date
+   whose day has passed, and for a fact whose sentence and reliability did not change.
 3. WHEN a verdict becomes `confirmed`, THE SYSTEM SHALL show it on the line of the fact, if the fact
-   is recent enough to be listed.
+   is recent enough to be listed. This holds when
+   the sentence and the reliability did not change.
 4. THE SYSTEM SHALL NOT print `pending` or `unverifiable` on a line. It SHALL count the pending and
    the doubtful facts at the foot of the digest.
 
