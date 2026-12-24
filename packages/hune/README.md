@@ -106,11 +106,11 @@ A pack escapes what it copies from a source into a sentence, with `hune.toolkit.
 ```yaml
 extractor:
   use: hune.extractors.bedrock:BedrockExtractor
-  with: { model_id: global.anthropic.claude-haiku-4-5-20251001-v1:0, region: us-east-1, max_calls: 120 }
+  with: { model_id: us.anthropic.claude-haiku-4-5-20251001-v1:0, region: us-east-1, max_calls: 120 }
 ```
 
 It needs the `aws` extra (`pip install "hune[aws]"`) and AWS credentials allowed to call
-`bedrock:InvokeModel` on this inference profile: the exact policy is in `infra/main.tf`. Without
+`bedrock:InvokeModel` on this inference profile and on the model in the three regions it routes to: the exact policy is in `infra/main.tf`. Without
 `region`, the AWS SDK reads `AWS_REGION` or the profile.
 
 - `max_calls` is a ceiling per run. Beyond it, the remaining text waits for the next run.

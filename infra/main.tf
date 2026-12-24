@@ -13,7 +13,10 @@ data "aws_caller_identity" "current" {}
 locals {
   name    = "hune-${var.subject}"
   account = data.aws_caller_identity.current.account_id
-  profile = "arn:aws:bedrock:${var.region}:${local.account}:inference-profile/global.${var.model}"
+  profile = "arn:aws:bedrock:${var.region}:${local.account}:inference-profile/us.${var.model}"
+  # The regions the US profile routes to (checked with `aws bedrock get-inference-profile`).
+  # shortcut: written by hand, re-check them if AWS changes the profile.
+  model_arns = [for r in ["us-east-1", "us-east-2", "us-west-2"] : "arn:aws:bedrock:${r}::foundation-model/${var.model}"]
 }
 
 # --- Storage ----------------------------------------------------------------------------------
@@ -129,9 +132,10 @@ resource "aws_iam_role_policy" "run" {
         Action   = "sns:Publish"
         Resource = aws_sns_topic.mail.arn
       },
-      # One model, through its global inference profile, and nothing else: a stolen credential
-      # cannot call a costlier model. The three statements are those of the Bedrock user guide,
-      # "Global cross-Region inference" (read on 2026-12-23).
+      # One model, through its US inference profile, and nothing else: a stolen credential
+      # cannot call a costlier model. The global profile is denied by the region-deny SCP of the
+      # organisation (ADR 0008, second amendment), so the geographic profile is used: the profile,
+      # then the model in each of the three regions it routes to.
       {
         Sid       = "CallTheProfile"
         Effect    = "Allow"
@@ -140,22 +144,11 @@ resource "aws_iam_role_policy" "run" {
         Condition = { StringEquals = { "aws:RequestedRegion" = var.region } }
       },
       {
-        Sid      = "CallTheModelHere"
+        Sid      = "CallTheModelInTheProfile"
         Effect   = "Allow"
         Action   = "bedrock:InvokeModel"
-        Resource = "arn:aws:bedrock:${var.region}::foundation-model/${var.model}"
+        Resource = local.model_arns
         Condition = { StringEquals = {
-          "aws:RequestedRegion"         = var.region
-          "bedrock:InferenceProfileArn" = local.profile
-        } }
-      },
-      {
-        Sid      = "CallTheModelElsewhere"
-        Effect   = "Allow"
-        Action   = "bedrock:InvokeModel"
-        Resource = "arn:aws:bedrock:::foundation-model/${var.model}"
-        Condition = { StringEquals = {
-          "aws:RequestedRegion"         = "unspecified"
           "bedrock:InferenceProfileArn" = local.profile
         } }
       },

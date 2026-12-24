@@ -152,20 +152,41 @@ run "the_function_can_call_one_model_through_one_profile" {
       for s in jsondecode(aws_iam_role_policy.run.policy).Statement :
       s.Resource if s.Action == "bedrock:InvokeModel"
       ] == [
-      "arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.anthropic.claude-haiku-4-5-20251001-v1:0",
-      "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
-      "arn:aws:bedrock:::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
+      "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0",
+      [
+        "arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
+        "arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
+        "arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0",
+      ],
     ]
-    error_message = "The function must only reach Claude Haiku 4.5, through its global profile."
+    error_message = "The function must only reach Claude Haiku 4.5, through its US profile and the three regions of it."
   }
 
   assert {
     condition = [
       for s in jsondecode(aws_iam_role_policy.run.policy).Statement :
-      s.Condition.StringEquals["aws:RequestedRegion"] if s.Action == "bedrock:InvokeModel"
-    ] == ["us-east-1", "us-east-1", "unspecified"]
-    error_message = "Each call of the model must be tied to its region, as the Bedrock user guide asks."
+      try(s.Condition.StringEquals["aws:RequestedRegion"], "") if s.Action == "bedrock:InvokeModel"
+    ] == ["us-east-1", ""]
+    error_message = "The call of the profile must be tied to its region, and the model statement to the profile."
   }
+
+  assert {
+    condition = [
+      for s in jsondecode(aws_iam_role_policy.run.policy).Statement :
+      s.Condition.StringEquals["bedrock:InferenceProfileArn"] if s.Action == "bedrock:InvokeModel" && s.Sid == "CallTheModelInTheProfile"
+    ] == ["arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude-haiku-4-5-20251001-v1:0"]
+    error_message = "The model must only be reachable through this profile."
+  }
+}
+
+run "the_region_must_be_one_of_the_profile" {
+  command = plan
+
+  variables {
+    region = "eu-west-1"
+  }
+
+  expect_failures = [var.region]
 }
 
 run "a_failure_and_a_missing_run_both_send_a_mail" {

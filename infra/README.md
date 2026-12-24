@@ -22,7 +22,8 @@ The state bucket, the CodeBuild project and its rights are created once by
 2. The steps of [`bootstrap/README.md`](../bootstrap/README.md), in order: protection of `main`, the
    state bucket, the GitHub connection, the CodeBuild project. They are done once, by a person.
 3. Only if you use the model: call Claude Haiku 4.5 once in the Bedrock console of us-east-1, with
-   an administrator. Anthropic asks first-time users of this model for their use case (a form in
+   an administrator, through its US inference profile (`us.anthropic.claude-haiku-4-5-20251001-v1:0`;
+   the global profile is denied by the region-deny SCP of the organisation, ADR 0008). Anthropic asks first-time users of this model for their use case (a form in
    the console, once per account or organization), and the first call subscribes the account to the
    model. The role of the function is not allowed to do either.
 

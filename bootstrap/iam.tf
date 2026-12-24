@@ -53,12 +53,12 @@ resource "aws_iam_policy" "boundary" {
       },
       {
         # The model and its profile are fixed by the role itself. The ARNs here stop at the kind
-        # of resource because the calls of a global profile carry no region.
+        # of resource, and the profile is the US one (ADR 0008, second amendment).
         Sid    = "CallAModel"
         Effect = "Allow"
         Action = "bedrock:InvokeModel"
         Resource = [
-          "arn:aws:bedrock:${local.at}:inference-profile/global.*",
+          "arn:aws:bedrock:${local.at}:inference-profile/us.*",
           "arn:aws:bedrock:*::foundation-model/*",
         ]
       },
