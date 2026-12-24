@@ -187,7 +187,7 @@ tests of the flight restriction stay open and the agent reports it in the pull r
     asserts that at least 10 of the altered facts raise a doubt or a verdict (so that the test
     cannot pass by measuring nothing), and prints the count. `injected.yaml` names the evidence
     files that the altered facts rest on
-  - [ ] 8.3 Write the measured numbers in `packages/hune-starship/README.md`, with their date
+  - [ ] 8.3 Write the measured numbers in `packages/hune-starship/README.md`, with their date, and the run time of the example pipeline
   - _Requirements: R8_
 
 - [ ] 9. Documents
