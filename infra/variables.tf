@@ -9,9 +9,9 @@ variable "email" {
 }
 
 variable "pipeline" {
-  description = "Pipeline file inside the function: pipelines/live.yaml (rules) or pipelines/live-bedrock.yaml (model)."
+  description = "Pipeline file inside the function: pipelines/live-bedrock.yaml (extraction by a model, the default since ADR 0010) or pipelines/live.yaml (rules, no model, the fallback)."
   type        = string
-  default     = "pipelines/live.yaml"
+  default     = "pipelines/live-bedrock.yaml"
 }
 
 variable "subject" {
