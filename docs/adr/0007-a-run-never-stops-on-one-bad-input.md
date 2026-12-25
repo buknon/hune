@@ -1,6 +1,7 @@
 # ADR 0007: A run never stops on one bad input, and says what it skipped
 
 Status: accepted, 2026-12-23. Revised on 2026-12-24: a runaway segment is shown but keeps exit code 0.
+Revised on 2026-12-25: what a run could not read is announced once it is read.
 
 ## Context
 
@@ -52,10 +53,25 @@ in the digest and counted in the summary, like a postponed one. Unlike a postpon
 make the run partial: the exit code stays 0, because a segment that always runs away would otherwise
 keep every run at 2 until the ceiling is raised. See ADR 0010.
 
+**Revised on 2026-12-25.** Point 4 was not enough for a segment that got no answer (postponed, failed or
+runaway). The next digest rebuilt the facts "before" with the extractions made since, so the segment was
+known on both sides and its facts were never announced. Two rules now hold:
+
+- The archived view lists the segments without an answer (`unread_segments`). The next digest leaves
+  them out of what was known "before", so their facts are new the first time they are read.
+- The most recently collected documents are read first, so that a backlog under a ceiling of calls does
+  not delay the news.
+
 ## Consequences
 
 - A digest can be incomplete, and always says so. "Rien de nouveau" no longer means "nothing read".
 - A digest asked with `--since` is a one-off: it is not archived and does not move the mark.
+- A fact read late follows the usual rule of the digest: beyond three days before the period, an event
+  is counted and not listed. A late reading can also change the sentence of a known fact, and then
+  shows as a correction.
+- After a change of model, prompt or schema, a segment already announced and then postponed is
+  announced a second time when it is read again.
+- Archives written before the revision have no such list: what they left unread stays silent.
 - A segment that always fails costs one call per run. The extractor has a ceiling of calls per run:
   beyond it, the remaining text waits for the next run, and the digest counts it.
 - A source that publishes its full list (Starship Desk) is compared with what was stored: a missing

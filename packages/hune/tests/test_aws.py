@@ -121,7 +121,7 @@ def test_a_run_reads_the_bucket_in_one_pass(log, pack, at):
         view = pipeline.view(at("2026-01-10T00:00"), at("2026-01-12T00:00"))
     assert len(view.changes) == 5
     assert bucket.calls.count("get") == 5
-    assert bucket.calls.count("list") == 3  # raw/ once, runs/ for each view
+    assert bucket.calls.count("list") == 5  # raw/ once, runs/ and digests/ for each view
 
 
 @pytest.fixture

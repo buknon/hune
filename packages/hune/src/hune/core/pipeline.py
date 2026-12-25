@@ -61,7 +61,9 @@ class Pipeline:
         self.postponed = 0
         self.runaway = 0  # segments whose extraction ran away, kept or new
         self._clock = clock
-        self._claims_of: dict[tuple[str, str, str], list[Claim]] = {}
+        self._unread: set[str] = set()  # segments without an answer in this run, by fingerprint
+        # Each claim with the fingerprint of its segment, None when no segment was extracted.
+        self._claims_of: dict[tuple[str, str, str], list[tuple[str | None, Claim]]] = {}
         self._drafts_of: dict[str, list[Draft]] = {}
         self._kept: dict[str, str] | None = None  # extractions of a costly extractor
         self._documents = 0
@@ -98,8 +100,10 @@ class Pipeline:
 
     # --- Facts --------------------------------------------------------------------------------
 
-    def facts(self, moment: datetime) -> tuple[list[Fact], list[HeldClaim]]:
-        """Rebuild the facts as they were known at `moment`."""
+    def facts(
+        self, moment: datetime, unread: frozenset[str] = frozenset()
+    ) -> tuple[list[Fact], list[HeldClaim]]:
+        """Rebuild the facts as they were known at `moment`, without the segments in `unread`."""
         revisions, unreadable = self.raw_store.read(moment)
         for problem in unreadable:
             self._quarantine(problem.where, problem.reason)
@@ -107,18 +111,29 @@ class Pipeline:
         # and a document removed by its source says nothing any more.
         latest = {(r.source_id, r.item_id): r for r in revisions}
         self._documents = len(latest)
-        claims: list[Claim] = []
-        for raw in latest.values():
-            if not raw.removed:
-                claims += self._claims(raw)
+        present = [raw for raw in latest.values() if not raw.removed]
+        # A costly extractor may stop at its ceiling: the most recent documents are read first, so
+        # that a backlog never delays the news. The claims keep their order.
+        for raw in sorted(present, key=lambda r: (r.fetched_at, r.published_at), reverse=True):
+            self._claims(raw)
+        claims = [
+            claim
+            for raw in present
+            for segment, claim in self._claims(raw)
+            if segment is None or segment not in unread
+        ]
         return reconcile(claims, self.pack)
 
     def view(
         self, since: datetime, until: datetime, collection: Collection | None = None
     ) -> FactView:
         """What changed between two moments. By default, `collection` is the last before `until`."""
-        before, _ = self.facts(since)
+        # The later state first: it holds the news, and the ceiling of the extractor is shared.
         after, held = self.facts(until)
+        documents = self._documents
+        # What the last digest had not read was not told to the reader: it is not known "before",
+        # even when it has been extracted since.
+        before, _ = self.facts(since, unread=self.journal.unread_segments(since))
         collection = collection or self.journal.last_collection(until)
         return FactView(
             subject=self.pack.name,
@@ -132,7 +147,8 @@ class Pipeline:
             quarantined=tuple(self.quarantined.values()),
             postponed=self.postponed,
             runaway=self.runaway,
-            documents=self._documents,
+            unread_segments=tuple(sorted(self._unread)),
+            documents=documents,
             facts=len(after),
             rejected=sum(self.rejected.values()),
             pack_version=self.pack.version,
@@ -144,7 +160,7 @@ class Pipeline:
             log.warning("set aside %s: %s", where, reason)
             self.quarantined[where] = Quarantined(where=where, reason=reason)
 
-    def _claims(self, raw: RawItem) -> list[Claim]:
+    def _claims(self, raw: RawItem) -> list[tuple[str | None, Claim]]:
         """Claims of one revision, computed once per run."""
         key = (raw.source_id, raw.item_id, raw.revision)
         if key not in self._claims_of:
@@ -156,9 +172,9 @@ class Pipeline:
                 self._claims_of[key] = []
         return self._claims_of[key]
 
-    def _read(self, raw: RawItem) -> list[Claim]:
+    def _read(self, raw: RawItem) -> list[tuple[str | None, Claim]]:
         reading = self.pack.read(raw)
-        claims = list(reading.claims)
+        claims: list[tuple[str | None, Claim]] = [(None, claim) for claim in reading.claims]
         for segment in reading.segments:
             for draft in self._drafts(segment, raw):
                 quote = _squash(draft.quote)
@@ -174,9 +190,9 @@ class Pipeline:
                 if claim is None:
                     self.rejected["refused by the domain pack"] += 1
                 else:
-                    claims.append(claim)
+                    claims.append((segment.fingerprint, claim))
         stamp = {"credit": raw.credit, "tentative": raw.tentative}
-        return [claim.model_copy(update=stamp) for claim in claims]
+        return [(segment, claim.model_copy(update=stamp)) for segment, claim in claims]
 
     def _runaway_kept(self, name: str) -> bool:
         """A runaway is kept for the ceiling it ran at; a higher ceiling asks again."""
@@ -203,6 +219,7 @@ class Pipeline:
                 self._kept = self.files.read_many(self.files.keys("extractions/"))
             if name not in self._kept and self._runaway_kept(name):
                 self.runaway += 1
+                self._unread.add(segment.fingerprint)
                 self._drafts_of[key] = []
                 return []
             if name in self._kept:
@@ -215,10 +232,12 @@ class Pipeline:
                 drafts = self.extractor.extract(segment, self.pack)
             except Postponed:
                 self.postponed += 1
+                self._unread.add(segment.fingerprint)
                 self._drafts_of[key] = []
                 return []
             except Runaway as error:
                 self.runaway += 1
+                self._unread.add(segment.fingerprint)
                 if self.extractor.costly:
                     self.files.write(f"{name}.runaway", str(error.ceiling))
                 self._drafts_of[key] = []
@@ -227,6 +246,7 @@ class Pipeline:
                 log.debug("details", exc_info=True)
                 where = f"{raw.source_id}: {raw.url or raw.item_id}, segment {segment.fingerprint}"
                 self._quarantine(where, f"not extracted, {_short(error)}")
+                self._unread.add(segment.fingerprint)
                 self._drafts_of[key] = []  # tried once per run, and again at the next run
                 return []
             if self.extractor.costly:
