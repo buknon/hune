@@ -1,6 +1,6 @@
 # Requirements: verify facts live, then again after the fact
 
-> **Status: decisions D1 to D8 validated by the maintainer on 2026-12-24.** The rest of this file is
+> **Status: decisions D1 to D8 validated by the maintainer on 2026-12-24, D9 on 2026-12-25.** The rest of this file is
 > reviewed in the pull request that carries it.
 > Derived from [ADR 0005](../../../docs/adr/0005-verify-live-and-after-the-fact.md) (accepted, not
 > implemented). The ADR wins over this file: if they disagree, fix this file or revise the ADR first.
@@ -46,6 +46,9 @@ fact, so that "two observers saw it" and "the FAA confirms it" stay different st
 5. WHEN a pack declares no judge, or does not define the methods of verification at all, THE SYSTEM
    SHALL produce the same facts, the same digest and the same JSON of facts as before this spec: the
    field `verification` is left out of a dump when it is empty.
+6. WHILE a segment is waiting to be read again (postponed at the ceiling of calls, or failed), THE
+   SYSTEM SHALL NOT take a collection as complete (D9). A runaway segment does not count: it is not
+   tried again, and would block the verdicts for good.
 
 ### R2. Evidence is read from what is already collected
 
@@ -131,8 +134,8 @@ fact, so that "two observers saw it" and "the FAA confirms it" stay different st
 ## Decisions
 
 D1, D2, D4 and D5 answer the open questions of the first draft. The others were found while
-completing it. All eight were validated by the maintainer on 2026-12-24. Task 1 records them in
-ADR 0005.
+completing it. D1 to D8 were validated by the maintainer on 2026-12-24, and D9, found after the switch
+to the model extractor, on 2026-12-25. Task 1 records them in ADR 0005.
 
 | # | Question | Proposed decision | Why |
 |---|---|---|---|
@@ -144,6 +147,7 @@ ADR 0005.
 | D6 | How does a verdict read in French? | `confirmé par <publishers>` next to the reliability label; `Contredit par <publishers>` under "Corrections"; nothing for the two others | R7. The exact strings are in `design.md` |
 | D7 | Does the absence of an FAA statement confirm a success? | No. A success with no statement ends `unverifiable` | Silence is not evidence (ADR 0005, point 4) |
 | D8 | Who judges a ground test or a catch? | Nobody, in this spec. They get no verdict | The ADR names SpaceX. But SpaceX reaches Hune as a publisher of the fact, which the reliability `officiel` already says, and point 6 of the ADR forbids a publisher of a fact to confirm it. The two points of the ADR cannot both hold: task 1 writes this in the ADR |
+| D9 | Is a collection complete when the model has not read everything? | No. While a segment is postponed or failed, no collection counts as complete: a missed date stays `pending`, and so does a fact past its deadline. A runaway segment does not count | These two verdicts rest on an absence. The missing fact may be in a segment that was collected and not read. A wrong `contradicted` is the worst mistake (ADR 0005). A runaway is not tried again (ADR 0010), so one would block these verdicts until the ceiling is raised |
 
 ## Decisions to record in an ADR
 
@@ -157,6 +161,7 @@ new ADR that supersedes the two table rows of ADR 0005 (the owner chooses, see t
 - D3: a judge per claim type, deadline per fact, and doubt rules that never give a verdict. A judge
   is returned by the pack, never named in a pipeline file: it is not a fourth extension point of ADR
   0001, and nobody may add a `judge:` key. The trigger is ADR 0005, not a second subject.
+- D9: "complete collection" in ADR 0005 also means that no segment waits to be read again.
 - The three methods of verification are optional, so a pack of 0.6 keeps working.
 - Evidence is read from every revision and from removed documents, which extends ADR 0002 ("only
   the latest version counts") for evidence and not for claims.

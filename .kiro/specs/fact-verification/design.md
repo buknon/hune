@@ -1,7 +1,7 @@
 # Design: verify facts live, then again after the fact
 
 > **Status: draft of 2026-12-24, reviewed in the pull request that carries it.** Follows
-> [ADR 0005](../../../docs/adr/0005-verify-live-and-after-the-fact.md) and the decisions D1 to D8 of
+> [ADR 0005](../../../docs/adr/0005-verify-live-and-after-the-fact.md) and the decisions D1 to D9 of
 > `requirements.md`. Names marked *new* do not exist in the code yet. The others were read in the
 > repository at commit `b373dbc`.
 
@@ -67,7 +67,7 @@ class Finding(Frozen):
 @dataclass(frozen=True)
 class Context:
     today: date  # the local day of the evidence time, in the pack's time zone
-    collected_since: Callable[[date], bool]  # a complete collection took place on or after that day
+    collected_since: Callable[[date], bool]  # everything was collected and read since that day (D9)
 
 
 class Judge(Protocol):
@@ -145,7 +145,7 @@ For each fact:
    is true for the day after the deadline: a complete collection of every source took place after
    the deadline. Otherwise it stays `pending`, so that an outage of an evidence source on our side,
    which can lose an expired restriction for good (`faa_tfr.py:4-5`), is not read as silence
-   (ADR 0007).
+   (ADR 0007). The same holds while a segment waits to be read again (D9).
 5. Call the doubt rules inside a `try`, one by one. A rule that raises is set aside like a judge
    that raises (`Quarantined`, with the name of the rule) and its doubt is not recorded. The fact
    keeps its verdict and the other doubts. A run never stops (ADR 0007).
@@ -175,7 +175,19 @@ For each fact:
 - `Pipeline.view(since, until)`: the facts before use the evidence known at `since`, the facts after
   the evidence known at `until`. A verdict that changed between the two is then a change.
 - `Context.collected_since(day)` reads the collection reports of `Journal` (*new* method
-  `collections(until)`): true when a collection without any failed source started on or after `day`.
+  `collections(until)`): true when a collection without any failed source started on or after `day`,
+  **and** no segment waits to be read again (D9).
+- **Segments that wait** are those postponed or failed, not the runaway ones. `FactView` gets a
+  counter, `to_retry` (*new*), set by the pipeline in the two branches of `_drafts` that handle
+  `Postponed` and any other error. `unread_segments`, already in the archive, cannot serve: it also
+  holds the runaway segments.
+  - For the facts after, the count is the one of the current run, read once the claims are built.
+  - For the facts before, it is the one of the last digest archived at or before `since`. With the
+    count of the current run, a verdict held back yesterday would be computed as already given
+    "before", and no digest would announce it. An archive without the field counts its `postponed`.
+  - `shortcut: one waiting segment holds back every verdict that rests on an absence, whatever its
+    date; compare the dates if a segment that always fails blocks them in practice`.
+  - Doubt rules do not use it: a missing fact can raise a false doubt, and a doubt gives no verdict.
 - `hune.core.reconcile.compare`: a fact whose `verification.verdict` changed is `updated`. A change
   of `doubts` or `deadline` alone is not a change.
 - Command line: `--evidence-until` on `facts`, `digest` and `run` (R3.3). A digest asked with it is a

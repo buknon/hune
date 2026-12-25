@@ -1,7 +1,7 @@
 # Tasks: verify facts live, then again after the fact
 
 > **Status: draft of 2026-12-24.** Decisions D1 to D8 of `requirements.md` were validated by the
-> maintainer on that day. Start when the maintainer says so in the pull request that carries it.
+> maintainer on that day, and D9 on 2026-12-25. Start when the maintainer says so in the pull request that carries it.
 
 ## How to work through this list
 
@@ -55,7 +55,7 @@ tests of the flight restriction stay open and the agent reports it in the pull r
 
 - [ ] 1. Record the decisions in ADR 0005
   - [ ] 1.1 Add `Revised on <date>` to the status line of `docs/adr/0005-...md`, and a section
-    "Revision" that states D1 to D8 in the ADR's own style (see the `writing-adr` steering file),
+    "Revision" that states D1 to D9 in the ADR's own style (see the `writing-adr` steering file),
     and the list "Decisions to record in an ADR" of `requirements.md`. The owner may prefer a new
     ADR that supersedes the two rows of ADR 0005, and says so in the pull request
   - [ ] 1.2 In that section, say that the table row "ground test: SpaceX" and point 6 cannot both
@@ -94,7 +94,8 @@ tests of the flight restriction stay open and the agent reports it in the pull r
   - [ ] 3.2 Wire it in `Pipeline.facts(moment, evidence_at=None)` and `Pipeline.view`; read evidence
     from every revision of each document known at the evidence time, removed documents included,
     deduplicated as in `design.md`
-  - [ ] 3.3 Add `Journal.collections(until)` and build `Context.collected_since` from it
+  - [ ] 3.3 Add `Journal.collections(until)` and `FactView.to_retry`, and build
+    `Context.collected_since` from them (D9). It needs `main` at #16 or later in this branch
   - [ ] 3.4 Add `Pipeline.rejected_findings`, counted for the `until` facts only, and a line in the
     run report
   - Tests, all on the toy pack, in a new `tests/test_verify.py`:
@@ -107,6 +108,10 @@ tests of the flight restriction stay open and the agent reports it in the pull r
     `test_one_claim_type_can_have_two_deadlines` (a judge returning 14 days then 1 day by fact),
     `test_unverifiable_needs_a_complete_collection_after_the_deadline`,
     `test_collected_since_ignores_a_collection_with_a_failed_source`,
+    `test_a_postponed_or_failed_segment_holds_back_a_verdict_that_rests_on_an_absence`,
+    `test_a_runaway_segment_does_not_hold_back_a_verdict`,
+    `test_a_verdict_found_in_evidence_does_not_wait_for_unread_segments`,
+    `test_a_verdict_held_back_is_announced_by_the_first_run_that_reads_everything`,
     `test_a_rejected_finding_is_counted_once_and_apart_from_the_rejected_extractions`,
     `test_evidence_of_a_removed_document_still_counts`,
     `test_evidence_of_an_older_revision_still_counts` (a statement trimmed from a later revision
@@ -115,7 +120,7 @@ tests of the flight restriction stay open and the agent reports it in the pull r
     `test_an_evidence_source_that_fails_is_reported_and_the_others_are_read` (R9.3, exit code 2),
     `test_a_doubt_never_changes_a_verdict`,
     `test_the_verdict_follows_the_evidence_time`
-  - _Requirements: R1.1, R1.3, R1.4, R4.1, R6.5, R6.6, R2.1, R2.2, R2.5, R2.6, R3.1, R3.2, R5.2, R6, R9.4_
+  - _Requirements: R1.1, R1.3, R1.4, R1.6, R4.1, R6.5, R6.6, R2.1, R2.2, R2.5, R2.6, R3.1, R3.2, R5.2, R6, R9.4_
 
 - [ ] 4. Changes, command line and digest
   - [ ] 4.1 `reconcile.compare`: a changed verdict is an update; a changed doubt or deadline is not
