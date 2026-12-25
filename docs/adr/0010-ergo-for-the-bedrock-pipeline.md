@@ -1,8 +1,9 @@
 # ADR 0010: Amazon Ergo-1.0 for the Bedrock pipeline, instead of Claude Haiku 4.5
 
-Status: proposed, 2026-12-24. The owner accepts it by merging. It changes the model of
-`pipelines/live-bedrock.yaml` only. The deployed pipeline stays `pipelines/live.yaml` (rules, no
-model). It supersedes the model of [ADR 0008](0008-run-on-aws.md), decision 5 and its amendments.
+Status: accepted, 2026-12-24. It changes the model of `pipelines/live-bedrock.yaml`. It supersedes
+the model of [ADR 0008](0008-run-on-aws.md), decision 5 and its amendments. Revised on 2026-12-25:
+the deployed pipeline is now `pipelines/live-bedrock.yaml`, see the amendment at the end (decision 5
+and the first consequence describe the state of 2026-12-24).
 
 ## Context
 
@@ -120,3 +121,33 @@ input, 3.30 output, per million tokens; cache write 1.375, cache read 0.033):
 - **Put `max_tokens` in the key of every extraction.** It would pay one full extraction again at the
   next run, and at each change of the ceiling, for answers that did not need it.
 - **The global Ergo profile.** Refused by the region-deny SCP, like Haiku's (ADR 0008).
+
+## Amendment, 2026-12-25: the deployed pipeline is the Bedrock one
+
+The owner decided to run the model in production. The default of `var.pipeline` in
+`infra/variables.tf` is now `pipelines/live-bedrock.yaml`, so decision 5 no longer holds: the function
+runs `pipelines/live-bedrock.yaml` (Ergo-1.0, `max_tokens` 8192, `max_calls` 120) from the first
+scheduled run (08:07 UTC) after the merge. Nothing else of the stack changes: the Terraform change is
+the `HUNE_PIPELINE` variable of the function. `pipelines/live.yaml` stays in the repository as the
+fallback.
+
+- **First run.** The cache of extractions is empty, so every segment is new. A run extracts at most 120
+  segments and leaves the others `postponed`, so it exits with code 2 and its digest says "partiel"
+  with a warning ("passage(s) non analysé(s)"), until the backlog is caught up. That is not a failure:
+  the function does not raise on code 2, the digest is sent, and `run_failed` does not ring. The
+  number of segments of the backlog was not measured (see the report of the pull request for the
+  estimate): the owner should read `postponed` in the summary of each run.
+- **Cost.** About 0.003 USD per call with a cold cache, 0.001 to 0.002 USD with a warm one. A full run
+  of the cap is about 0.13 to 0.36 USD. The cap alone, every day for 30 days, would be about 10.8 USD
+  and so can pass the budget of 5 USD of the account; it is a ceiling, not an expectation: only the
+  new segments are paid once the backlog is done.
+- **Time.** 120 sequential calls of about 2 s take about 4 minutes, after about 2.5 minutes of
+  collection: far from the 900 s of the function.
+- **Not observed.** A call of Bedrock from the function, with its role, has not run yet. A refusal
+  (access denied, model not available) would set every segment aside, and the run would be "partiel",
+  not failed: no alarm rings. Invoke the function once by hand after the deployment and read
+  `set_aside` and `extractor` in the summary.
+
+**Rollback.** A pull request that sets the default of `pipeline` in `infra/variables.tf` back to
+`pipelines/live.yaml` (and the pin in `infra/tests/stack.tftest.hcl`). CodeBuild applies it on merge.
+The extractions already paid stay in the bucket and are reused if the model comes back.

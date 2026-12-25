@@ -65,7 +65,8 @@ Then follow the [Starship README](packages/hune-starship/README.md) to produce a
 Version 0.6 is deployed on AWS since 2026-12-24 ([`infra/README.md`](infra/README.md)). Its first real
 run, the same day, read the five live sources without error. The extractor that calls Bedrock was scored
 on 2026-12-24 on two annotated files ([`packages/hune-starship/README.md`](packages/hune-starship/README.md)),
-but the deployed pipeline is still the one with rules, without a model. The next steps are a second
+and the deployed pipeline is the one with the model (Amazon Ergo-1.0 on Bedrock, ADR 0010), the rules
+pipeline staying as the fallback. The next steps are a second
 subject fed by RSS, then the verification step.
 
 ## Licence

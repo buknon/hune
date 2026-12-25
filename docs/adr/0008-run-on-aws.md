@@ -5,7 +5,8 @@ live sources the same day. Revised on 2026-12-23: point 8 and the remote state a
 [ADR 0009](0009-deploy-with-codebuild-on-main.md). Revised on 2026-12-24: the model (first amendment)
 and the profile (second amendment, which replaces point 5), and a second notification of the budget
 (point 6). Revised on 2026-12-24 (later): the model of the Bedrock pipeline is now Amazon Ergo-1.0,
-see [ADR 0010](0010-ergo-for-the-bedrock-pipeline.md).
+see [ADR 0010](0010-ergo-for-the-bedrock-pipeline.md). Revised on 2026-12-25: the deployed pipeline is now
+the Bedrock one (amendment of ADR 0010); the statements below that say "no model" describe 2026-12-24.
 
 ## Context
 

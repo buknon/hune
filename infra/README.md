@@ -46,7 +46,7 @@ Merge a pull request into `main`. CodeBuild then runs `scripts/check.sh`, builds
 | `permissions_boundary_arn` | policy that caps every role created here | `bootstrap/` |
 | `model` | the model id, `amazon.ergo-1.0` by default, without the `us.` prefix (ADR 0010) | `variables.tf` |
 | `model_regions` | the regions of its US profile, where the function may call it | `variables.tf` |
-| `pipeline` | `pipelines/live.yaml` (rules) or `pipelines/live-bedrock.yaml` (model) | the default in `variables.tf`: change it in a pull request |
+| `pipeline` | `pipelines/live-bedrock.yaml` (model, the default since ADR 0010) or `pipelines/live.yaml` (rules, the fallback) | the default in `variables.tf`: change it in a pull request |
 
 Then confirm the subscription that SNS sends to `email`: without it, no digest and no alarm arrive.
 
@@ -64,13 +64,23 @@ aws lambda invoke --function-name hune-starship --region us-east-1 /dev/stdout
 The answer is the summary of the run. Read `sources` first: a source with `"status": "failed"` or
 `"seen": 0` did not answer as expected, and the digest says so too.
 
-Start with `pipelines/live.yaml`. Once the sources answer, score the model on your laptop, then change
-the default of `pipeline` in `variables.tf` to `pipelines/live-bedrock.yaml`, in a pull request:
+The function runs `pipelines/live-bedrock.yaml`: extraction by Amazon Ergo-1.0 on Bedrock, at most
+120 calls per run (ADR 0010). The first runs have a backlog: every segment is new, so a run extracts
+120 of them and leaves the rest `postponed`. Such a run exits with code 2, its digest says "partiel"
+and warns about the passages not analysed, and no alarm rings. Read `postponed`, `set_aside` and
+`extractor` in the summary: when `postponed` is 0 the cache is caught up and only new segments are
+paid. A run where every call is refused is also "partiel", so check the first summary by hand.
+
+To score the model on your laptop, before changing it:
 
 ```bash
 cd packages/hune-starship
 uv run hune eval pipelines/live-bedrock.yaml evaluation/golden_unseen.yaml
 ```
+
+**Rollback.** Open a pull request that sets the default of `pipeline` in `variables.tf` back to
+`pipelines/live.yaml` (rules, no model), and the pin in `tests/stack.tftest.hcl`. CodeBuild applies it
+when it is merged, and the next run uses the rules. The extractions already paid stay in the bucket.
 
 ## What a push to `main` does
 
@@ -97,7 +107,7 @@ The name of the bucket is in the CodeBuild log, and in the S3 console (it starts
 ```bash
 scripts/build-lambda.sh --local
 cd infra/build/lambda
-HUNE_CONTACT=you@example.org HUNE_PIPELINE=pipelines/live.yaml HUNE_DATA_DIR=/tmp/hune-data \
+HUNE_CONTACT=you@example.org HUNE_PIPELINE=pipelines/live-bedrock.yaml HUNE_DATA_DIR=/tmp/hune-data \
   python -c "import hune.aws; print(hune.aws.handler({}, None)['result'])"
 ```
 
