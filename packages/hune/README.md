@@ -124,8 +124,9 @@ It needs the `aws` extra (`pip install "hune[aws]"`) and AWS credentials allowed
 - The first call can take about 90 seconds while Bedrock compiles the schema.
 
 This extractor was first run against Bedrock on 2026-12-24, through the US inference profile. Its
-scores are in [`packages/hune-starship/README.md`](../hune-starship/README.md). It has not run inside the
-Lambda function yet: the deployed pipeline is `pipelines/live.yaml`, which has no model.
+scores are in [`packages/hune-starship/README.md`](../hune-starship/README.md). The deployed pipeline is
+`pipelines/live-bedrock.yaml` since ADR 0010's amendment of 2026-12-25; `pipelines/live.yaml` (no model)
+is the fallback. It has not been observed inside the Lambda function yet.
 
 ## Known limits
 

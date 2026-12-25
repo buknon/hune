@@ -66,7 +66,7 @@ run "the_function_is_told_where_everything_is" {
 
   assert {
     condition = (
-      aws_lambda_function.run.environment[0].variables.HUNE_PIPELINE == "pipelines/live.yaml"
+      aws_lambda_function.run.environment[0].variables.HUNE_PIPELINE == "pipelines/live-bedrock.yaml"
       && aws_lambda_function.run.environment[0].variables.HUNE_CONTACT == "me@example.org"
       && endswith(aws_lambda_function.run.environment[0].variables.HUNE_DATA_DIR, "/starship")
       && startswith(aws_lambda_function.run.environment[0].variables.HUNE_DATA_DIR, "s3://")
@@ -78,6 +78,19 @@ run "the_function_is_told_where_everything_is" {
   assert {
     condition     = aws_lambda_function_event_invoke_config.run.maximum_retry_attempts == 0
     error_message = "A failed run must not be repeated blindly."
+  }
+}
+
+run "the_rules_pipeline_can_still_be_chosen" {
+  command = apply
+
+  variables {
+    pipeline = "pipelines/live.yaml"
+  }
+
+  assert {
+    condition     = aws_lambda_function.run.environment[0].variables.HUNE_PIPELINE == "pipelines/live.yaml"
+    error_message = "Setting the pipeline back to the rules file must reach the function."
   }
 }
 

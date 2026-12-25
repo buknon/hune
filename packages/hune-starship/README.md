@@ -37,8 +37,8 @@ The example data covers the days around Flight 16:
 
 The exit code is 0 when everything was read, 2 when the digest is partial, 1 on failure.
 
-`pipelines/live-bedrock.yaml` is the same pipeline with extraction by a model. To run either one every
-day on AWS, see [`infra/README.md`](../../infra/README.md).
+`pipelines/live-bedrock.yaml` is the same pipeline with extraction by a model. It is the one deployed on
+AWS; `pipelines/live.yaml` (rules, no model) is the fallback. To run either one every day on AWS, see [`infra/README.md`](../../infra/README.md).
 
 The Lemmy update is posted around 06:00 to 07:30 UTC for the day before. One run a day at about
 08:00 UTC is enough for it.
