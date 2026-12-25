@@ -63,6 +63,18 @@ class Journal:
         self.files.write(f"{stem}.md", text)
         return self.files.describe(f"{stem}.md")
 
+    def unread_segments(self, moment: datetime) -> frozenset[str]:
+        """The segments that the last digest delivered at or before `moment` had not read."""
+        for key in reversed([k for k in self.files.keys("digests/") if k.endswith(".json")]):
+            try:
+                view = json.loads(self.files.read(key) or "")
+                if datetime.fromisoformat(view["until"]) <= moment:
+                    # A digest archived before this field existed says nothing.
+                    return frozenset(view.get("unread_segments", ()))
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
+        return frozenset()
+
     def last_digest_until(self) -> datetime | None:
         """Where the last delivered digest stopped, which is where the next one starts."""
         for key in reversed([k for k in self.files.keys("digests/") if k.endswith(".json")]):

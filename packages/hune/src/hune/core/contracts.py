@@ -197,6 +197,8 @@ class FactView(Frozen):
     quarantined: tuple[Quarantined, ...] = ()
     postponed: int = 0  # segments left for a later run by an extractor that reached its ceiling
     runaway: int = 0  # segments the model gave up on, at its output ceiling
+    # Fingerprints of every segment without an answer. The next digest announces what they say.
+    unread_segments: tuple[str, ...] = ()
     documents: int = 0
     facts: int = 0
     rejected: int = 0

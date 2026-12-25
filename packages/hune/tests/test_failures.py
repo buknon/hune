@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from hune.core.ports import Batch, Draft, Postponed
+from hune.core.ports import Batch, Draft, Postponed, Runaway
 from hune.core.raw_store import RawStore
 from hune.renderers.markdown import MarkdownRenderer
 
@@ -306,6 +306,79 @@ def test_an_extractor_at_its_ceiling_postpones_the_rest(log):
     # The next run goes on where this one stopped.
     log.restart(Capped())
     assert [f.entity for f in log.facts()] == ["Ferry", "Tug"]
+
+
+class Capped(Paid):
+    """Stops at its ceiling of calls, as the Bedrock extractor does."""
+
+    def __init__(self, ceiling: int) -> None:
+        super().__init__()
+        self.ceiling = ceiling
+
+    def extract(self, segment, pack):
+        if len(self.calls) >= self.ceiling:
+            raise Postponed("ceiling reached")
+        return super().extract(segment, pack)
+
+
+def deliver(log, extractor, since, until) -> list[str]:
+    """One scheduled run: a new process, a digest, its archive. Returns what it announces."""
+    log.restart(extractor)
+    view = log.view(since, until)
+    log.pipeline.journal.archive(view, "")
+    return [change.fact.entity for change in view.changes]
+
+
+NIGHT, MORNING = "2026-01-10T00:00", "2026-01-10T08:00"
+NEXT, LAST = "2026-01-11T08:00", "2026-01-12T08:00"
+
+
+def test_a_postponed_segment_is_announced_once_when_it_is_read(log):
+    log.write([(DAY, ARRIVES, "alice"), (DAY, "Tug sails", "bob")])
+    assert deliver(log, Capped(1), NIGHT, MORNING) == ["Ferry"]
+    assert deliver(log, Capped(1), MORNING, NEXT) == ["Tug"]
+    assert deliver(log, Capped(1), NEXT, LAST) == []
+
+
+def test_a_segment_that_failed_is_announced_when_it_is_read(log):
+    log.write([(DAY, ARRIVES, "alice"), (DAY, "Tug sails", "bob")])
+    assert deliver(log, Paid(fail_on="Tug sails"), NIGHT, MORNING) == ["Ferry"]
+    assert deliver(log, Paid(), MORNING, NEXT) == ["Tug"]
+
+
+def test_a_runaway_segment_is_announced_when_a_higher_ceiling_reads_it(log):
+    class Bounded(Paid):
+        def __init__(self, max_tokens):
+            super().__init__()
+            self.max_tokens = max_tokens
+
+        def extract(self, segment, pack):
+            if self.max_tokens < 200:
+                raise Runaway(self.max_tokens)
+            return super().extract(segment, pack)
+
+    log.write([(DAY, ARRIVES, "alice")])
+    assert deliver(log, Bounded(100), NIGHT, MORNING) == []
+    assert deliver(log, Bounded(100), MORNING, NEXT) == []  # kept as a runaway, still unread
+    assert deliver(log, Bounded(200), NEXT, LAST) == ["Ferry"]
+
+
+def test_a_backlog_never_delays_the_news(log):
+    log.write([(DAY, "Tug sails", "bob"), (DAY, "Barge sails", "bob")], item_id="old")
+    log.write([(DAY, ARRIVES, "alice")], fetched="2026-01-10T12:00", item_id="new")
+    extractor = Capped(1)
+    assert deliver(log, extractor, MORNING, NEXT) == ["Ferry"]
+    assert extractor.calls == [ARRIVES]
+
+
+def test_an_archive_without_the_list_of_unread_segments_is_accepted(log):
+    log.write([(DAY, ARRIVES, "alice")])
+    deliver(log, Capped(0), NIGHT, MORNING)
+    [archive] = (log.folder / "digests").glob("*.json")
+    kept = json.loads(archive.read_text())
+    del kept["unread_segments"]
+    archive.write_text(json.dumps(kept))
+    assert deliver(log, Paid(), MORNING, NEXT) == []  # what 0.6 left unread stays silent
 
 
 def test_a_source_with_nothing_for_us_today_is_not_silent(log, at):
