@@ -2,6 +2,7 @@
 
 Status: accepted, 2026-12-23. Revised on 2026-12-24: a runaway segment is shown but keeps exit code 0.
 Revised on 2026-12-25: what a run could not read is announced once it is read.
+Revised on 2026-12-31: the archived view names the runaway segments apart from the postponed ones.
 
 ## Context
 
@@ -61,6 +62,10 @@ known on both sides and its facts were never announced. Two rules now hold:
   them out of what was known "before", so their facts are new the first time they are read.
 - The most recently collected documents are read first, so that a backlog under a ceiling of calls does
   not delay the news.
+
+**Revised on 2026-12-31.** `unread_segments` holds fingerprints only and does not tell a runaway from a
+postponed segment. The archived view now also lists `runaway_segments`: for each, the fingerprint, the
+source, the URL, the document and revision, and the ceiling it ran at. The digest is unchanged (a count).
 
 ## Consequences
 

@@ -182,6 +182,17 @@ class Quarantined(Frozen):
     reason: str
 
 
+class RunawaySegment(Frozen):
+    """A segment the model gave up on, at its output ceiling, and the document it came from."""
+
+    fingerprint: str
+    source: str
+    url: str
+    item_id: str
+    revision: str
+    max_tokens: int  # the ceiling the answer was cut at
+
+
 class FactView(Frozen):
     """All a renderer may see. Renderers never read sources or raw items."""
 
@@ -199,6 +210,8 @@ class FactView(Frozen):
     runaway: int = 0  # segments the model gave up on, at its output ceiling
     # Fingerprints of every segment without an answer. The next digest announces what they say.
     unread_segments: tuple[str, ...] = ()
+    # The runaway segments by name, apart from the postponed ones. Absent from older archives.
+    runaway_segments: tuple[RunawaySegment, ...] = ()
     documents: int = 0
     facts: int = 0
     rejected: int = 0

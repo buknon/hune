@@ -81,7 +81,12 @@ class BedrockExtractor:
         self.usage["output_tokens"] += used.get("outputTokens", 0)
         if response["stopReason"] == "max_tokens":
             self.usage["runaway"] += 1
-            log.warning("answer cut at %d tokens: no draft for this segment", self.max_tokens)
+            # The pipeline warns again with the source and the URL, which only it knows.
+            log.info(
+                "answer cut at %d tokens: no draft for segment %s",
+                self.max_tokens,
+                segment.fingerprint,
+            )
             raise Runaway(self.max_tokens)
         if response["stopReason"] != "end_turn":
             raise RuntimeError(f"incomplete answer from the model: {response['stopReason']}")
