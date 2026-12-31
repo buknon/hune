@@ -214,6 +214,50 @@ def test_a_runaway_segment_is_shown_and_not_paid_again(log):
     assert third.usage["calls"] == 2
 
 
+def test_a_runaway_segment_is_named_apart_from_the_postponed_ones(log, caplog):
+    from hune.extractors.bedrock import BedrockExtractor
+    from test_components import converse
+
+    log.write([(DAY, ARRIVES, "alice"), (DAY, "Tug sails", "bob")])
+    first = BedrockExtractor("m", client=converse(stop="max_tokens"), max_calls=1, max_tokens=100)
+    log.restart(first)
+    with caplog.at_level("WARNING", logger="hune"):
+        view = log.view()
+    [found] = view.runaway_segments
+    assert found.max_tokens == 100
+    assert found.source and found.url and found.item_id and found.revision
+    assert found.fingerprint in view.unread_segments
+    assert (view.runaway, view.postponed) == (1, 1)  # the postponed one is not listed
+    assert any(found.fingerprint in m and found.url in m for m in caplog.messages)
+    [marker] = (log.folder / "extractions").glob("*.runaway")
+    assert json.loads(marker.read_text()) == found.model_dump()
+    # A later run meets the kept marker and names the segment again.
+    log.restart(BedrockExtractor("m", client=converse(), max_calls=0, max_tokens=100))
+    assert log.view().runaway_segments == (found,)
+
+
+def test_a_marker_with_only_the_ceiling_is_still_read(log):
+    from hune.extractors.bedrock import BedrockExtractor
+    from test_components import converse
+
+    log.write([(DAY, ARRIVES, "alice")])
+    log.restart(BedrockExtractor("m", client=converse(stop="max_tokens"), max_tokens=100))
+    log.facts()
+    [marker] = (log.folder / "extractions").glob("*.runaway")
+    marker.write_text("100")  # what an older run left
+    same = BedrockExtractor("m", client=converse(), max_tokens=100)
+    log.restart(same)
+    [found] = log.view().runaway_segments
+    assert (same.usage["calls"], found.max_tokens, found.source) == (0, 100, "log")
+
+
+def test_an_archive_without_the_runaway_segments_is_accepted():
+    from hune.core.contracts import FactView
+
+    kept = {"subject": "s", "since": "2026-01-01T00:00:00Z", "until": "2026-01-02T00:00:00Z"}
+    assert FactView.model_validate({**kept, "changes": []}).runaway_segments == ()
+
+
 def test_a_higher_ceiling_asks_a_runaway_segment_again_and_keeps_the_others(log):
     from hune.extractors.bedrock import BedrockExtractor
     from test_components import converse

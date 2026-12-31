@@ -20,6 +20,7 @@ from hune.core.contracts import (
     HeldClaim,
     Quarantined,
     RawItem,
+    RunawaySegment,
     Segment,
     fingerprint,
 )
@@ -41,6 +42,20 @@ def _short(error: Exception) -> str:
     return f"{type(error).__name__}: {text}".rstrip(": ")
 
 
+def _by_fingerprint(found: RunawaySegment) -> str:
+    return found.fingerprint
+
+
+def _marker_ceiling(text: str) -> int | None:
+    """The ceiling in a `.runaway` marker: a bare number (older), or JSON naming the segment."""
+    try:
+        value = json.loads(text)
+        ceiling = value["max_tokens"] if isinstance(value, dict) else value
+        return None if isinstance(ceiling, bool) else int(ceiling)
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 class Pipeline:
     def __init__(
         self,
@@ -60,6 +75,7 @@ class Pipeline:
         self.quarantined: dict[str, Quarantined] = {}
         self.postponed = 0
         self.runaway = 0  # segments whose extraction ran away, kept or new
+        self.runaway_segments: dict[str, RunawaySegment] = {}  # by fingerprint
         self._clock = clock
         self._unread: set[str] = set()  # segments without an answer in this run, by fingerprint
         # Each claim with the fingerprint of its segment, None when no segment was extracted.
@@ -147,6 +163,7 @@ class Pipeline:
             quarantined=tuple(self.quarantined.values()),
             postponed=self.postponed,
             runaway=self.runaway,
+            runaway_segments=tuple(sorted(self.runaway_segments.values(), key=_by_fingerprint)),
             unread_segments=tuple(sorted(self._unread)),
             documents=documents,
             facts=len(after),
@@ -199,12 +216,27 @@ class Pipeline:
         kept = (self._kept or {}).get(f"{name}.runaway")
         if kept is None:
             return False
+        ceiling = _marker_ceiling(kept)
+        if ceiling is None:
+            return False  # a damaged marker is extracted again
         # shortcut: an extractor without max_tokens keeps its markers for good (ceiling 0), only
         # Bedrock raises Runaway today; give the port a ceiling if another extractor does.
-        try:
-            return int(kept) >= getattr(self.extractor, "max_tokens", 0)
-        except ValueError:
-            return False  # a damaged marker is extracted again
+        return ceiling >= getattr(self.extractor, "max_tokens", 0)
+
+    def _runaway(self, segment: Segment, raw: RawItem, ceiling: int) -> RunawaySegment:
+        """Count a segment the model gave up on, and name it and where it came from."""
+        self.runaway += 1
+        self._unread.add(segment.fingerprint)
+        found = RunawaySegment(
+            fingerprint=segment.fingerprint,
+            source=raw.source_id,
+            url=raw.url,
+            item_id=raw.item_id,
+            revision=raw.revision,
+            max_tokens=ceiling,
+        )
+        self.runaway_segments[found.fingerprint] = found
+        return found
 
     def _drafts(self, segment: Segment, raw: RawItem) -> list[Draft]:
         """Extract once per distinct segment: an edited document only pays for its new lines."""
@@ -218,8 +250,7 @@ class Pipeline:
             if self._kept is None:  # read once per run
                 self._kept = self.files.read_many(self.files.keys("extractions/"))
             if name not in self._kept and self._runaway_kept(name):
-                self.runaway += 1
-                self._unread.add(segment.fingerprint)
+                self._runaway(segment, raw, _marker_ceiling(self._kept[f"{name}.runaway"]) or 0)
                 self._drafts_of[key] = []
                 return []
             if name in self._kept:
@@ -236,10 +267,16 @@ class Pipeline:
                 self._drafts_of[key] = []
                 return []
             except Runaway as error:
-                self.runaway += 1
-                self._unread.add(segment.fingerprint)
+                found = self._runaway(segment, raw, error.ceiling)
+                log.warning(
+                    "answer cut at %d tokens: no draft for segment %s (%s: %s)",
+                    error.ceiling,
+                    segment.fingerprint,
+                    raw.source_id,
+                    raw.url or raw.item_id,
+                )
                 if self.extractor.costly:
-                    self.files.write(f"{name}.runaway", str(error.ceiling))
+                    self.files.write(f"{name}.runaway", found.model_dump_json())
                 self._drafts_of[key] = []
                 return []
             except Exception as error:

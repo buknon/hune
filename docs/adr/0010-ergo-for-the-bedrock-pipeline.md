@@ -4,6 +4,7 @@ Status: accepted, 2026-12-24. It changes the model of `pipelines/live-bedrock.ya
 the model of [ADR 0008](0008-run-on-aws.md), decision 5 and its amendments. Revised on 2026-12-25:
 the deployed pipeline is now `pipelines/live-bedrock.yaml`, see the amendment at the end (decision 5
 and the first consequence describe the state of 2026-12-24).
+Revised on 2026-12-31: a runaway segment is named, see decision 3.
 
 ## Context
 
@@ -63,6 +64,12 @@ input, 3.30 output, per million tokens; cache write 1.375, cache read 0.033):
    adds a warning to the digest ("passage(s) non analysé(s) : le modèle n'a pas abouti"), so a reader
    can tell it from "no news". Other incomplete answers (`content_filtered`,
    `malformed_model_output`) still raise, and the segment is set aside and tried again.
+
+   *Revised on 2026-12-31.* The segment is named: the pipeline logs a warning with its fingerprint,
+   source and URL, writes the marker as JSON (`max_tokens`, `fingerprint`, `source`, `url`,
+   `item_id`, `revision`), and lists it in `runaway_segments` of the archived view, apart from the
+   postponed segments. A marker that holds only the ceiling, as written before, is still read. The
+   digest keeps its count.
 4. **The function may call Ergo in the four regions of its profile.** The profile routes to us-east-1,
    us-east-2, us-west-1 and us-west-2, all allowed by the region-deny SCP (ADR 0008, second
    amendment). `infra/main.tf` builds the model ARNs from a new variable `model_regions`, checked by a

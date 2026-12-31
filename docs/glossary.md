@@ -26,6 +26,7 @@ One word per notion, in the code and in the documents. French is the language of
 | held claim | affirmation mise de côté | A claim that fits several facts equally well. Counted, never merged at random. |
 | set aside (`Quarantined`) | mis de côté | Something that could not be read: a damaged file, a malformed document, a failed extraction. Counted and reported, and the run goes on. |
 | postponed | reporté | A segment that an extractor left for a later run because it reached its ceiling of calls. Counted, not a failure. |
+| runaway | passage sans réponse | A segment whose model answer was cut at `max_tokens`. Counted, listed by name in the archived view (`runaway_segments`), not a failure. |
 | files (`Files`) | | Where Hune stores everything: a local folder or an S3 bucket, behind four operations. |
 | collection | collecte | One reading of all the sources. Its report is kept in `runs/`. |
 | digest | digest | What changed between two moments. A delivered digest is archived in `digests/`. |
